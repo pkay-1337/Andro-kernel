@@ -1,0 +1,44 @@
+# Large ROM / Recovery / APK / Log files at root
+/*.zip
+/*.apk
+/*.img
+/*.log
+
+# NEVER commit raw phone backups (modemst1/modemst2/persist contain unique IMEI/EFS data!)
+school/phase-00-lab-setup/backups/
+*.img
+*.ext4
+*.iso
+*.cpio
+*.cpio.gz
+*.tar.gz
+*.tar.xz
+*.tar.zst
+
+# Kernel source trees, toolchains, and huge build artifacts (Phase 10+)
+school/phase-10-custom-kernel-4.14/kernel-src/
+school/phase-10-custom-kernel-4.14/kernel-out/
+school/phase-10-custom-kernel-4.14/debug-kernel-out/
+school/phase-10-custom-kernel-4.14/tc/
+vmlinux
+Image
+Image.gz
+dtb.img
+dtbo.img
+
+# Compiled intermediates
+*.o
+*.ko
+*.mod
+*.mod.c
+*.order
+*.symvers
+.*.cmd
+.tmp_versions/
+__pycache__/
+*.pyc
+
+# Editor / OS junk
+.DS_Store
+*.swp
+*~

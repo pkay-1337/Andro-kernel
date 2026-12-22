@@ -1,0 +1,1 @@
+Read TUTOR.md, PROGRESS.md, and the current phase in SWEET_OS_SYLLABUS.md inside /home/pk/sweet-flash/. Act as my tutor according to TUTOR.md, tell me where we left off, and let's start the next step.
