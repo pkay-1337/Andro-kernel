@@ -14,11 +14,11 @@
 ## Live Resume State (Update at the End of Every Session!)
 
 - **Current Phase:** `Phase 1 — Freestanding C, ELF Internals & Raw ARM64 Syscalls`
-- **Next Action:** Start **Phase 1, Lab 1.1** — create `school/phase-01-freestanding-c-syscalls/BOARD.md`, write zero-libc `hello_raw.c` (`_start` + `svc #0`), compile with `clang` + `lld`, and run it on Snapdragon 732G!
+- **Next Action:** Answer **Lab 1.2 (`show_stack.c`)** Prediction Box on `school/phase-01-freestanding-c-syscalls/BOARD.md` (`type 6` / `AT_PAGESZ` + `argc`/`argv[0]`), compile & run `show_stack` on `sweetin`, then build `minilib.h` (**Lab 1.3**)!
 - **Active Kernel on Phone:** `4.14.357-openela-dvstrg-kns-g7a173ea96171` (prebuilt LineageOS 23.2 / KernelSU Next)
 - **Custom Kernel Built Yet?:** `No` (planned in Phase 10)
 - **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (Power works) -> strictly `fastboot boot` only (never flash `boot`/`recovery`), use **touchscreen (`goodix_ts`)** for Phase 8 / Phase 16 `sweetboot` menus!
-- **Last Completed Lab:** **Phase 0 COMPLETE (`9/9`)** — golden backups on laptop + SD card (`EA75-F009`, 7/7 SHA-256 OK), fastboot tested, `ramoops` verified, git repo initialized!
+- **Last Completed Lab:** **Phase 1, Lab 1.1 + 1.B** (`hello_raw` ran on Snapdragon 732G — `1,304` B total / `76` B `.text`, Failure Mode A `ret -> x30=0`, Failure Mode B `SYS_write=9999 -> exit=218 = -38 & 0xff`)
 
 ---
 
@@ -27,7 +27,7 @@
 | Phase | Title | Status | Checkboxes Done |
 |---|---|---|---|
 | **0** | Lab Setup, Safety Architecture & Hardware Reconnaissance | `[x]` Done | 9 / 9 |
-| **1** | Freestanding C, ELF Internals & Raw ARM64 Syscalls | `[ ]` Not Started | 0 / 12 |
+| **1** | Freestanding C, ELF Internals & Raw ARM64 Syscalls | `[~]` In Progress | 2 / 12 |
 | **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[ ]` Not Started | 0 / 10 |
 | **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[ ]` Not Started | 0 / 10 |
 | **4** | USB-C Gadget Engineering (`configfs`, NCM, FunctionFS, HID, Storage) | `[ ]` Not Started | 0 / 13 |
@@ -91,8 +91,8 @@
 
 ### Phase 1 — Freestanding C, ELF Internals & Raw ARM64 Syscalls
 > Folder: `school/phase-01-freestanding-c-syscalls/` · Whiteboard: `BOARD.md`
-- [ ] **1.B** — Beyond Your Phone: compare x86-64/ARM64/RISC-V syscall ABIs, LP64 vs LLP64, static vs dynamic linking (`GOT`/`PLT`)
-- [ ] **Lab 1.1** — Run zero-libc `hello_raw` on real Snapdragon 732G silicon (+ failure modes) `[SAFE-RAM]`
+- [x] **1.B** — Beyond Your Phone: compare x86-64/ARM64/RISC-V syscall ABIs, LP64 vs LLP64, static vs dynamic linking (`GOT`/`PLT`)
+- [x] **Lab 1.1** — Run zero-libc `hello_raw` on real Snapdragon 732G silicon (+ failure modes) `[SAFE-RAM]`
 - [ ] **Lab 1.2** — Inspect initial kernel-provided stack (`argc`, `argv`, `envp`, `auxv`, `AT_HWCAP`) `[SAFE-RAM]`
 - [ ] **Lab 1.3** — Write reusable zero-dependency `minilib.h` + `my_ls` / `my_cat` `[SAFE-RAM]`
 - [ ] **Lab 1.4** — Write custom linker script (`link.ld`) & inspect ELF mapping vs `/proc/self/maps` `[SAFE-RAM]`
@@ -409,6 +409,11 @@
 ---
 
 ## Session Log (Newest at Top)
+
+### 2026-12-22 — Session 2 (Phase 1 Start: `hello_raw` + `svc #0` + `auxv`)
+- **What we did:** Opened `school/phase-01-freestanding-c-syscalls/BOARD.md`. Replaced waiter analogy with direct `EL0 -> svc #0 -> EL1` C view (much clearer!). Student compiled & ran zero-libc **`hello_raw`** (`1,304` B total, **`76` B `.text`**, 19 ARM64 instructions!) on Snapdragon 732G. Explained `__asm__ volatile` line by line and why `__builtin_unreachable()` hides the `ret` epilogue. Student ran Failure Mode B (`SYS_write = 9999`) and saw **`exit=218`** (`256 - 38 = -ENOSYS & 0xff`!). Added missing `1.B` topics (LP64 vs LLP64, endianness, `PT_INTERP`/`GOT`/`PLT`), loaded **Lab 1.2 (`show_stack.c`)**, and answered *"what is `auxv`?"*.
+- **Key discoveries:** First-time reading of real ARM64 `llvm-objdump -d` prologue/epilogue (`stp q0,q1,[sp,#-0x30]!` / `add sp,sp,#0x30; ret`); `hello_raw` verified working directly on Android 16 without Bionic libc.
+- **Next session:** Complete **Lab 1.2 (`show_stack.c`)** predictions + run it on `sweetin`, then start **Lab 1.3 (`minilib.h`)**!
 
 ### 2026-12-22 — Session 1 (Class 0: Phase 0 Complete!)
 - **What we did:** Finished ALL of **Phase 0 (`9/9`)**! Student took `boot`/`dtbo`/`vbmeta` + `ref/` backups via `adb exec-out` and I pulled `recovery`/`modemst1`/`modemst2`/`persist` — all 7 matched exact byte sizes, magic headers (`ANDROID!`, `0xd7b7ab1e`, `AVB0`, `ext4` `0xef53` @ `0x438`), locked `chmod 400`, hashed in `SHA256SUMS`, and mirrored to `/storage/EA75-F009/sweet-os-backups/` (**83.3 MB/s**, 7/7 SHA-256 `OK`, 157 GiB free). Tested `adb reboot bootloader` -> `fastboot devices` -> `fastboot reboot` cleanly. Verified `ramoops` (`0xB0000000`, 4 MiB) & cleared up `PBL`/`XBL`/`ABL`/`GPT` + warm-reset DRAM retention. Initialized git repo (`main`) with strict `.gitignore` and added auto commit/push rule to `TUTOR.md`.
