@@ -1,6 +1,6 @@
 # Phase 1 — Freestanding C, ELF Internals & Raw ARM64 Syscalls (BOARD)
 
-> **Status:** In Progress · **Current Lab:** Lab 1.2 (`show_stack`) · **Updated:** 2026-12-22
+> **Status:** In Progress · **Current Lab:** Lab 1.5 (`traps.c` — ARM64 vs x86-64 C Traps!) · **Updated:** 2026-12-23
 > **Welcome to Class 1!** Open this board in your editor — everything we learn & build stays right here.
 
 ---
@@ -101,132 +101,147 @@ Every CPU family has its own trap instruction and register names for calling Lin
 
 ---
 
-## Current Experiment — Lab 1.2 (`show_stack.c` — Spying on the Kernel's Secret Stack!) `[SAFE-RAM]`
+### Lab 1.2 — `show_stack.c` `[DONE!]`
+- Compiled cleanly (`2,728` B!) and ran directly on Snapdragon 732G!
+- **Predictions `[BOTH NAILED!]`:**
+  1. `type 6` (`AT_PAGESZ`) = **`0x1000` = `4096`!** (4 KiB pages — matches `CONFIG_ARM64_4K_PAGES=y`!)
+  2. `argc = 3`, `argv[0] = /data/local/tmp/show_stack` (program path, then `"hello"`, `"world"`!)
 
-**Big Idea:** Before Linux jumps to `_start()`, **where do `argc`, `argv[]`, environment variables (`PATH=...`), and CPU info come from?** Linux pushes all of them onto your stack — `sp` points straight to this layout the *exact instant* `_start` runs:
+**Real decoded `auxv` from YOUR `sweetin`:**
+| Type | Name | Your Value | Meaning |
+|---|---|---|---|
+| `33` | `AT_SYSINFO_EHDR` | `0x7c13928000` | The **vDSO** page mapped by Linux (fast clock without `svc #0`!) |
+| `16` | `AT_HWCAP` | **`0x00119fff`** | **Exact 16-bit match** to `/proc/cpuinfo` `Features`! *(see below!)* |
+| `6` | `AT_PAGESZ` | `0x1000` (`4096`) | Memory page size in bytes |
+| `17` | `AT_CLKTCK` | `0x64` (`100`) | Clock ticks/sec (`USER_HZ`) |
+| `3/4/5` | `AT_PHDR`/`PHENT`/`PHNUM` | `0x200040`, `56`, `5` | Where Linux mapped your ELF Program Headers! |
+| `7` | `AT_BASE` | **`0x0`** | **No dynamic linker loaded** (100% static binary!) |
+| `9` | `AT_ENTRY` | `0x2101e0` | Your `_start` address! |
+| `11–14` | `UID`/`EUID`/`GID`/`EGID` | `0x7d0` (`2000`) | Android `shell` user ID! |
+| `25` | `AT_RANDOM` | `0x7ff8f98618` | 16 fresh random bytes on your 39-bit user stack (`0x7f...`!) |
+| `31` | `AT_EXECFN` | `0x7ff8f99fdd` | Pointer to `"/data/local/tmp/show_stack"` |
 
-```
-  [sp + 0x00]   argc        (64-bit integer: how many args)
-  [sp + 0x08]   argv[0]     (char * -> "./show_stack")
-  [sp + 0x10]   argv[1]     (char * -> "hello")
-  ...           NULL        (8 zero bytes marking end of argv)
-  ...           envp[0]     (char * -> "PATH=...")
-  ...           NULL        (8 zero bytes marking end of envp)
-  ...           auxv[0]     (two u64s: type, value)  <-- bonus secret facts from kernel!
-  ...           (0, 0)      (AT_NULL marks end of auxv)
-```
+- **`0x119fff` bit-by-bit decode = exact match to `/proc/cpuinfo`:**
+  - `0`=`fp`, `1`=`asimd`, `2`=`evtstrm`, `3`=`aes`, `4`=`pmull`, `5`=`sha1`, `6`=`sha2`, `7`=`crc32`, `8`=`atomics`, `9`=`fphp`, `10`=`asimdhp`, `11`=`cpuid`, `12`=`asimdrdm`, `15`=`lrcpc`, `16`=`dcpop`, `20`=`asimddp`
+  - *(Notice bit `8` = **`atomics`**! Your Kryo 470 cores support ARMv8.1 LSE hardware atomics — huge preview for Phase 6!)*
 
-*(Why a tiny 2-instruction assembly `_start`? Because a C function prologue might move `sp` before we read it! So `_start` grabs `x0 = sp` FIRST and branches straight to `c_entry(u64 *sp)`.)*
+---
 
-**Save to** `/home/pk/sweet-flash/school/phase-01-freestanding-c-syscalls/show_stack.c`:
+## Current Experiment — Lab 1.3 (`minilib.h` + `my_cat` + `my_ls`) `[SAFE-RAM]`
+
+**Goal:** Build your own tiny zero-dependency standard library **`minilib.h`** — you'll reuse this header straight through **Phase 3 (PID 1!)**, **Phase 4 (USB NCM shell!)**, **Phase 5**, **Phase 6**, **Phase 8**, **Phase 9**, and **Phase 13**!
+
+### Part A — What goes in `school/phase-01-freestanding-c-syscalls/minilib.h`
+1. **Types & constants:** `u8`, `u16`, `u32`, `u64`, `i64`, `AT_FDCWD (-100)`, verified `SYS_*` numbers (from Appendix C of `SWEET_OS_SYLLABUS.md` — remember no `open`/`fork`/`stat` on ARM64!).
+2. **Syscall primitives:** `sys0` .. `sys6` (`x8`=nr, `x0..x5`=args, `svc #0`, return `x0`).
+3. **String/memory helpers:** `m_strlen`, `m_strcmp`, `m_strncmp`, `m_memcpy`, `m_memset`, `m_memmove`, `m_memcmp`.
+   - **SNEAKY CLANG TRAP (`-fno-builtin`!):** Even with `-nostdlib`, at `-O2` Clang recognizes a `for` loop copying bytes and replaces it with `bl memcpy` — which crashes the linker with `undefined symbol: memcpy` (or infinite recursion inside `m_memcpy`!). Compile with **`-fno-builtin`**!
+4. **Formatting & parsing:** `m_utoa`, `m_itoa`, `m_hex`, `m_printf(int fd, const char *fmt, ...)` (using Clang's built-in `__builtin_va_list` — works even with `-nostdlib`!), `m_atou64`, `m_parse_hex`.
+5. **Syscall wrappers:** `m_openat`, `m_close`, `m_read`, `m_write`, `m_lseek`, `m_fstat`, `m_getdents64`, `m_mmap`, `m_munmap`, `m_mkdirat`, `m_mknodat`, `m_mount`, `m_umount2`, `m_symlinkat`, `m_unlinkat`, `m_clone`, `m_execve`, `m_wait4`, `m_kill`, `m_nanosleep`, `m_ioctl`, `m_reboot`.
+
+### Part B — Two tiny test tools using ONLY `minilib.h`!
+- **`my_cat.c`:** Open `argv[1]` with `openat(AT_FDCWD, path, O_RDONLY, 0)`, loop `read()` -> `write(1, ...)` until `0` (EOF) or `< 0` (print `-errno`!).
+- **`my_ls.c`:** Open directory with `openat(..., O_RDONLY | O_DIRECTORY, 0)`, call **`SYS_getdents64 (61)`** into a 4 KiB buffer, walk variable-length `struct linux_dirent64` records, and print every entry name!
 
 ```c
-typedef long i64;
-typedef unsigned long u64;
-
-#define SYS_write       64
-#define SYS_exit_group  94
-
-static inline i64 sys1(i64 nr, i64 a0) {
-    register i64 x8 __asm__("x8") = nr;
-    register i64 x0 __asm__("x0") = a0;
-    __asm__ volatile("svc #0" : "+r"(x0) : "r"(x8) : "memory", "cc");
-    return x0;
-}
-
-static inline i64 sys3(i64 nr, i64 a0, i64 a1, i64 a2) {
-    register i64 x8 __asm__("x8") = nr;
-    register i64 x0 __asm__("x0") = a0;
-    register i64 x1 __asm__("x1") = a1;
-    register i64 x2 __asm__("x2") = a2;
-    __asm__ volatile("svc #0" : "+r"(x0) : "r"(x8), "r"(x1), "r"(x2) : "memory", "cc");
-    return x0;
-}
-
-static void puts_raw(const char *s) {
-    u64 n = 0;
-    while (s[n]) n++;
-    sys3(SYS_write, 1, (i64)s, (i64)n);
-}
-
-static void put_u64(u64 v) {
-    char buf[24];
-    int i = 23;
-    buf[i] = '\0';
-    if (v == 0) buf[--i] = '0';
-    while (v) { buf[--i] = (char)('0' + (v % 10)); v /= 10; }
-    puts_raw(&buf[i]);
-}
-
-static void put_hex(u64 v) {
-    const char *h = "0123456789abcdef";
-    char buf[19];
-    buf[0] = '0'; buf[1] = 'x';
-    for (int i = 0; i < 16; i++) buf[2 + i] = h[(v >> ((15 - i) * 4)) & 0xf];
-    buf[18] = '\0';
-    puts_raw(buf);
-}
-
-void c_entry(u64 *sp) {
-    u64 argc = sp[0];
-    puts_raw("argc = "); put_u64(argc); puts_raw("\n");
-
-    char **argv = (char **)&sp[1];
-    for (u64 i = 0; i < argc; i++) {
-        puts_raw("argv["); put_u64(i); puts_raw("] = ");
-        puts_raw(argv[i]); puts_raw("\n");
-    }
-
-    char **envp = &argv[argc + 1];
-    u64 e = 0;
-    while (envp[e]) {
-        if (e < 5) {
-            puts_raw("envp["); put_u64(e); puts_raw("] = ");
-            puts_raw(envp[e]); puts_raw("\n");
-        }
-        e++;
-    }
-    puts_raw("total envp = "); put_u64(e); puts_raw("\n");
-
-    u64 *auxv = (u64 *)&envp[e + 1];
-    puts_raw("--- auxv (key = value) ---\n");
-    for (u64 i = 0; auxv[i] != 0; i += 2) {
-        puts_raw("  type "); put_u64(auxv[i]);
-        puts_raw(" = "); put_hex(auxv[i + 1]); puts_raw("\n");
-    }
-
-    sys1(SYS_exit_group, 0);
-    __builtin_unreachable();
-}
-
-/* Grab the untouched stack pointer into x0 BEFORE any C prologue runs! */
-__asm__(
-    ".global _start\n"
-    "_start:\n"
-    "    mov x0, sp\n"
-    "    b c_entry\n"
-);
+/* Exact kernel layout returned by SYS_getdents64 (61): */
+struct linux_dirent64 {
+    unsigned long  d_ino;      /* inode number */
+    long           d_off;      /* offset to next dirent */
+    unsigned short d_reclen;   /* ACTUAL byte length of THIS entry! */
+    unsigned char  d_type;     /* 4 = dir, 8 = regular file, 10 = symlink */
+    char           d_name[];   /* NUL-terminated filename (variable length!) */
+};
+/* Walk to next record: pos += d->d_reclen;  (NOT pos += sizeof(*d)!) */
 ```
 
-Compile, push, and run with two extra arguments:
-```bash
-clang -target aarch64-linux-elf -nostdlib -ffreestanding -fno-stack-protector \
-      -fno-pie -no-pie -static -O2 -Wall -Wextra -fuse-ld=lld -Wl,-e,_start \
-      show_stack.c -o show_stack
-adb push show_stack /data/local/tmp/show_stack
-adb shell 'chmod +x /data/local/tmp/show_stack; /data/local/tmp/show_stack hello world'
+- **Prediction Box `[NAILED IT!]`:**
+  Why can't we just do `pos += sizeof(struct linux_dirent64)` when stepping through `getdents64` results — why must we use `d->d_reclen` instead?
+  > **Your guess:** *"Because the d_name is variable length, and there is no padding so that each struct is not the same lenght probably."*
+  >
+  > **Spot on!** A filename `"a"` vs `"my-super-long-kernel-filename.c"` changes the record's byte size (`sizeof(struct linux_dirent64)` only knows the fixed header!). *(One tiny bonus fact: the kernel **does** pad each record up to the next **8-byte boundary** so the next `d_ino` stays aligned — and `d_reclen` includes both `d_name` + NUL + that tiny padding!)*
+
+### Lab 1.3 — `minilib.h`, `my_cat.c` & `my_ls.c` `[DONE!]`
+- Fixed all 4 bugs cleanly!
+- Live proof on `sweetin`:
+  - `my_ls /system/bin` = **`450`** vs `ls -a /system/bin` = **`450`** (EXACT match — including `./` and `../`!)
+  - `my_cat /data/local/tmp` exited cleanly instead of looping forever on `(usize)-21`! *(Optional polish: print `n` if `n < 0` so you see `-21` = `-EISDIR`!)*
+
+---
+
+### Lab 1.4 — `link.ld` + `layout.c` + `/proc/self/maps` `[DONE!]`
+- Matched every single section address (`.text`, `.rodata`, `.data`, `.bss`, `[stack]`) straight to `/proc/self/maps`!
+- Verified `.bss` takes 0 bytes on disk (`FileSiz = 0x4`, `MemSiz = 0x1004`), and caught `lld`'s 64 KiB alignment padding (`-Wl,-z,max-page-size=4096`).
+- **Prediction 2 `[SURPRISE -> EUREKA!]`:** Writing `42` into `ro_val` crashed with **segfault (`SIGSEGV`)** — *"ohh because it's a read only memory and we are trying to write to ittt"*! Hardware MMU page table (`r--p`) enforced it!
+
+---
+
+## Current Experiment — Lab 1.5 (`traps.c` — ARM64 vs x86-64 C Traps!) `[SAFE-RAM]`
+
+**Big Idea:** C code that "works fine" on your Arch laptop can silently break on an ARM64 phone (and vice versa!). We'll compile the **exact same test** on both CPUs and compare:
+1. **`char` signedness:** Is `char` signed (`-128..127`) or unsigned (`0..255`)?
+2. **Struct padding:** Why `sizeof(struct { char a; long b; char c; })` isn't `10` bytes (and how `__attribute__((packed))` removes padding at a performance/alignment cost!).
+3. **Unaligned 64-bit load:** Does Kryo 470 allow reading a `u64` from an odd address (`buf + 1`), or does it fault (`SIGBUS`)?
+
+**Save to** `/home/pk/sweet-flash/school/phase-01-freestanding-c-syscalls/traps.c`:
+
+```c
+#include "minilib.h"
+
+#define OFFSETOF(T, field) ((usize)&(((T *)0)->field))
+
+struct padded {
+    char a;   /* 1 byte */
+    long b;   /* 8 bytes — wants 8-byte alignment! */
+    char c;   /* 1 byte */
+};
+
+struct __attribute__((packed)) packed_s {
+    char a;
+    long b;
+    char c;
+};
+
+int app_main(int argc, char **argv, char **envp) {
+    (void)argc; (void)argv; (void)envp;
+
+    char c = (char)-1;
+    m_printf(1, "sizeof(int)=%lu sizeof(long)=%lu sizeof(void*)=%lu\n",
+             (u64)sizeof(int), (u64)sizeof(long), (u64)sizeof(void *));
+    m_printf(1, "(int)(char)-1 = %d  (is c < 0? %s)\n", (int)c, (c < 0) ? "YES" : "NO");
+
+    m_printf(1, "padded: sizeof=%lu  off(a)=%lu off(b)=%lu off(c)=%lu\n",
+             (u64)sizeof(struct padded),
+             (u64)OFFSETOF(struct padded, a),
+             (u64)OFFSETOF(struct padded, b),
+             (u64)OFFSETOF(struct padded, c));
+
+    m_printf(1, "packed: sizeof=%lu  off(a)=%lu off(b)=%lu off(c)=%lu\n",
+             (u64)sizeof(struct packed_s),
+             (u64)OFFSETOF(struct packed_s, a),
+             (u64)OFFSETOF(struct packed_s, b),
+             (u64)OFFSETOF(struct packed_s, c));
+
+    /* Unaligned 64-bit load test (address offset +1 — NOT divisible by 8!) */
+    u8 raw[16] = {0, 0x11, 0x22, 0x33, 0x44, 0x55, 0x66, 0x77, 0x88};
+    u64 copied = 0;
+    m_memcpy(&copied, raw + 1, 8);
+    volatile u64 *unaligned = (volatile u64 *)(raw + 1);
+    m_printf(1, "memcpy unaligned    = 0x%lx\n", copied);
+    m_printf(1, "direct unaligned    = 0x%lx\n", *unaligned);
+
+    return 0;
+}
+
+MINILIB_START(app_main)
 ```
+
+*(Bonus: run `clang -target aarch64-linux-elf -nostdlib -ffreestanding -fno-builtin -fno-stack-protector -fno-pie -no-pie -static -O2 -fuse-ld=lld -Wl,-e,_start traps.c -o traps` for `sweetin` — AND test `(int)(char)-1` on your x86-64 laptop with a 3-line `stdio.h` program or `python3` / `gcc`!)*
 
 - **Prediction Box `[PENDING]`:**
-  1. Look for **`type 6`** (`AT_PAGESZ`) in the `auxv` output — what hex value do you expect (`0x1000` = 4096, `0x10000` = 65536, something else)?
-  2. What will `argv[0]` be? What will `argc` be?
-- **Key `auxv` types to spot in your output (from the syllabus):**
-  - `6` = `AT_PAGESZ` (page size in bytes)
-  - `16` = `AT_HWCAP` (CPU hardware features bitmask — compare with `/proc/cpuinfo` `Features`!)
-  - `25` = `AT_RANDOM` (16 random bytes from kernel for stack canaries/ASLR!)
-  - `31` = `AT_EXECFN` (exact path string passed to `execve`)
-  - `33` = `AT_SYSINFO_EHDR` (address of the **vDSO** — tiny fake shared library injected by Linux!)
-
+  1. What will `(int)(char)-1` print on **`sweetin` (ARM64)** vs your **Arch laptop (x86-64)**?
+  2. What will `sizeof(struct padded)` be (`10`, `16`, or `24`)?
+  3. Will `*unaligned` (reading a `u64` from `raw + 1`) **succeed** on Kryo 470 or **crash with `SIGBUS`**?
 
 ---
 
@@ -235,6 +250,18 @@ adb shell 'chmod +x /data/local/tmp/show_stack; /data/local/tmp/show_stack hello
   - `.text` (actual code): **`76` bytes (`0x4c`)** — literally 19 instructions!
   - `.rodata` (string): **`41` bytes (`0x29`)**
   - Rest: ELF header (64 B), 5 program headers, 8 section headers, `.symtab`, `.strtab`, BuildID, `.comment`.
+- **ARM64 `O_DIRECTORY` trap:** `1 << 14` on ARM64 vs `1 << 16` on x86-64 (`1 << 16` on ARM64 is `O_DIRECT`!).
+- **`layout` real `/proc/self/maps` (exact match to `link.ld`!):**
+  ```
+  00400000-00401000 r-xp 00010000 /data/local/tmp/layout   <- .text   (app_main  = 0x400008)
+  00401000-00402000 r--p 00011000 /data/local/tmp/layout   <- .rodata (ro_val    = 0x4010e8)
+  00402000-00403000 rw-p 00012000 /data/local/tmp/layout   <- .data   (data_val  = 0x402000)
+  00403000-00404000 rw-p 00000000 (no file — zero-filled!) <- .bss    (bss_val   = 0x403000)
+  7d576a8000-7d576a9000 r--p [vvar]  |  7d576a9000-7d576aa000 r-xp [vdso]
+  7fd2059000-7fd207b000 rw-p [stack]                       <- stack_val = 0x7fd207912c
+  ```
+- **Why `layout` was 74 KB on disk:** `lld` used `Align=0x10000` (64 KiB file padding!) — NOT `big_bss` (which `-O2` dropped because unused!). Pass `-Wl,-z,max-page-size=4096` to shrink it!
+- **`my_ls` & `my_cat`:** both work with zero `libc` (`5.0 KB` / `5.4 KB`)! Testing `my_ls` on `/system/bin` caught `132` vs `448` -> fixed with `while` loop -> **`450 == 450`** exact match with `ls -a`!
 - **Sneaky Clang detail visible in `llvm-objdump -d hello_raw`:**
   ```asm
   2101d4: mov w0, #0x1     // fd = 1 (stdout)
@@ -255,6 +282,8 @@ adb shell 'chmod +x /data/local/tmp/show_stack; /data/local/tmp/show_stack hello
   2101ec: d65f03c0     ret                // sets PC = x30 (0x0!) -> SIGSEGV!
   ```
   - **Expect on phone:** prints `"Hello from bare EL0 on Snapdragon 732G!"`, then crashes with **`Segmentation fault`** and **`exit=139`** (`128 + 11`, where `11` = `SIGSEGV`)!
+- **Lab 1.4 — Writing to `.rodata` (`ro_val` at `0x4010e8`) triggered `SIGSEGV`!**
+  - Even after casting away `const` in C, the page table entry for `0x401000–0x402000` is marked **`r--p` (NO write bit!)** — the Snapdragon MMU hardware trapped the `str` instruction and killed the process!
 - **Failure Mode B — `SYS_write = 9999` returned `exit=218`!**
   - Why `218`?! Linux saw syscall `9999` doesn't exist, returned **`-38` (`-ENOSYS`)** in `x0`!
   - You passed `-38` to `exit_group(r)`. Unix exit codes only keep the **lowest 8 bits** (`unsigned char`): **`(-38) & 0xff = 256 - 38 = 218`**!
@@ -307,3 +336,5 @@ adb shell 'chmod +x /data/local/tmp/show_stack; /data/local/tmp/show_stack hello
 - `libc`'s syscall functions (like `write()`) are just thin wrappers that load registers and execute `svc #0` (ARM64), `syscall` (x86-64), or `ecall` (RISC-V).
 - Raw Linux syscalls return **`-errno` directly in `x0`** (e.g., `-38` = `-ENOSYS`); exit codes truncate to lowest 8 bits (`-38 -> 218`).
 - `__builtin_unreachable()` tells Clang no code runs after `exit_group`, skipping the dead `ret` epilogue.
+- Linux hands `argc`, `argv`, `envp`, and `auxv` (including `AT_PAGESZ=4096`, `AT_HWCAP=0x119fff`, `AT_BASE=0` for static, vDSO) straight on the starting stack before `_start`.
+- Memory permissions (`r`, `w`, `x`) are enforced **per 4,096-byte page by the CPU's MMU hardware** — writing to `.rodata` (`r--p`) raises `SIGSEGV`, and `.bss` takes **0 bytes on disk**.

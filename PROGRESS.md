@@ -14,11 +14,11 @@
 ## Live Resume State (Update at the End of Every Session!)
 
 - **Current Phase:** `Phase 1 — Freestanding C, ELF Internals & Raw ARM64 Syscalls`
-- **Next Action:** Answer **Lab 1.2 (`show_stack.c`)** Prediction Box on `school/phase-01-freestanding-c-syscalls/BOARD.md` (`type 6` / `AT_PAGESZ` + `argc`/`argv[0]`), compile & run `show_stack` on `sweetin`, then build `minilib.h` (**Lab 1.3**)!
+- **Next Action:** Answer **Lab 1.5 (`traps.c`)** Prediction Box on `school/phase-01-freestanding-c-syscalls/BOARD.md` (ARM64 vs x86-64 `char`, struct padding, unaligned load), run `traps` on `sweetin`, then finish **Lab 1.6 (`mini_readelf.c`)** to close Phase 1!
 - **Active Kernel on Phone:** `4.14.357-openela-dvstrg-kns-g7a173ea96171` (prebuilt LineageOS 23.2 / KernelSU Next)
 - **Custom Kernel Built Yet?:** `No` (planned in Phase 10)
 - **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (Power works) -> strictly `fastboot boot` only (never flash `boot`/`recovery`), use **touchscreen (`goodix_ts`)** for Phase 8 / Phase 16 `sweetboot` menus!
-- **Last Completed Lab:** **Phase 1, Lab 1.1 + 1.B** (`hello_raw` ran on Snapdragon 732G — `1,304` B total / `76` B `.text`, Failure Mode A `ret -> x30=0`, Failure Mode B `SYS_write=9999 -> exit=218 = -38 & 0xff`)
+- **Last Completed Lab:** **Phase 1, Lab 1.4 (`link.ld` + `layout.c`)** — matched `.text`/`.rodata`/`.data`/`.bss`/`[stack]` straight to `/proc/self/maps` & caught hardware MMU `SIGSEGV` writing to `.rodata` (`5/12` done!)
 
 ---
 
@@ -27,7 +27,7 @@
 | Phase | Title | Status | Checkboxes Done |
 |---|---|---|---|
 | **0** | Lab Setup, Safety Architecture & Hardware Reconnaissance | `[x]` Done | 9 / 9 |
-| **1** | Freestanding C, ELF Internals & Raw ARM64 Syscalls | `[~]` In Progress | 2 / 12 |
+| **1** | Freestanding C, ELF Internals & Raw ARM64 Syscalls | `[~]` In Progress | 5 / 12 |
 | **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[ ]` Not Started | 0 / 10 |
 | **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[ ]` Not Started | 0 / 10 |
 | **4** | USB-C Gadget Engineering (`configfs`, NCM, FunctionFS, HID, Storage) | `[ ]` Not Started | 0 / 13 |
@@ -93,9 +93,9 @@
 > Folder: `school/phase-01-freestanding-c-syscalls/` · Whiteboard: `BOARD.md`
 - [x] **1.B** — Beyond Your Phone: compare x86-64/ARM64/RISC-V syscall ABIs, LP64 vs LLP64, static vs dynamic linking (`GOT`/`PLT`)
 - [x] **Lab 1.1** — Run zero-libc `hello_raw` on real Snapdragon 732G silicon (+ failure modes) `[SAFE-RAM]`
-- [ ] **Lab 1.2** — Inspect initial kernel-provided stack (`argc`, `argv`, `envp`, `auxv`, `AT_HWCAP`) `[SAFE-RAM]`
-- [ ] **Lab 1.3** — Write reusable zero-dependency `minilib.h` + `my_ls` / `my_cat` `[SAFE-RAM]`
-- [ ] **Lab 1.4** — Write custom linker script (`link.ld`) & inspect ELF mapping vs `/proc/self/maps` `[SAFE-RAM]`
+- [x] **Lab 1.2** — Inspect initial kernel-provided stack (`argc`, `argv`, `envp`, `auxv`, `AT_HWCAP`) `[SAFE-RAM]`
+- [x] **Lab 1.3** — Write reusable zero-dependency `minilib.h` + `my_ls` / `my_cat` `[SAFE-RAM]`
+- [x] **Lab 1.4** — Write custom linker script (`link.ld`) & inspect ELF mapping vs `/proc/self/maps` `[SAFE-RAM]`
 - [ ] **Lab 1.5** — Measure `char` signedness & struct packing / alignment traps on ARM64 `[SAFE-RAM]`
 - [ ] **Lab 1.6** — Parse ELF64 headers in C (`mini_readelf`) & match `llvm-readelf` `[SAFE-RAM]`
 - **Mastery Checkpoints:**
@@ -409,6 +409,10 @@
 ---
 
 ## Session Log (Newest at Top)
+
+### 2026-12-23 — Session 3 (Phase 1 Labs 1.2, 1.3 & 1.4 Done!)
+- **What we did:** Crushed **3 full labs** (`Phase 1: 5/12`)! Ran **`show_stack`** (decoded `AT_PAGESZ=0x1000`, `AT_BASE=0`, **`AT_HWCAP=0x119fff`** matching all 16 `/proc/cpuinfo` bits!). Scaffolded **`minilib.h`** (catching ARM64's **`O_DIRECTORY = 1<<14`** trap vs x86's `1<<16`!), student wrote **`my_cat.c`** (`5.0 KB`) & **`my_ls.c`** (`5.4 KB`), caught & fixed 4 real systems-C bugs (`usize n` turning `-EISDIR` into 18 quintillion, `m_close(0)`, `m_memcpy` overflow, missing `while` loop that dropped `316` files in `/system/bin` -> fixed to **`450 == 450`**!). Wrote **`link.ld`** + **`layout.c`**, matched every address to `/proc/self/maps`, caught `lld` 64 KiB padding (`74 KB`), and proved `.rodata` write protection is enforced by the **MMU hardware (`SIGSEGV`)**!
+- **Next session:** Complete **Lab 1.5 (`traps.c`)** + **Lab 1.6 (`mini_readelf.c`)** to finish Phase 1!
 
 ### 2026-12-22 — Session 2 (Phase 1 Start: `hello_raw` + `svc #0` + `auxv`)
 - **What we did:** Opened `school/phase-01-freestanding-c-syscalls/BOARD.md`. Replaced waiter analogy with direct `EL0 -> svc #0 -> EL1` C view (much clearer!). Student compiled & ran zero-libc **`hello_raw`** (`1,304` B total, **`76` B `.text`**, 19 ARM64 instructions!) on Snapdragon 732G. Explained `__asm__ volatile` line by line and why `__builtin_unreachable()` hides the `ret` epilogue. Student ran Failure Mode B (`SYS_write = 9999`) and saw **`exit=218`** (`256 - 38 = -ENOSYS & 0xff`!). Added missing `1.B` topics (LP64 vs LLP64, endianness, `PT_INTERP`/`GOT`/`PLT`), loaded **Lab 1.2 (`show_stack.c`)**, and answered *"what is `auxv`?"*.
