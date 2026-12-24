@@ -76,6 +76,25 @@
 
 ---
 
+## Portfolio Repos & LinkedIn Flaunt Board (Spin Out When Completed!)
+
+> **Rule:** Keep `Andro-kernel` as your learning notebook + lab log, and **spin out each finished project below into its own clean PUBLIC GitHub repo** with a sharp README, ASCII architecture diagram, real measured numbers, and a short demo clip/screenshot on LinkedIn! *(Never include `backups/`, `modemst1/2`, `persist`, or phone serial `6e8b3405` in public repos!)*
+
+| Standalone GitHub Repo | Trigger Lab(s) | Status | What to Show on LinkedIn |
+|---|---|---|---|
+| **`sweet-minilib`** | End of **Phase 1** (`1.3–1.7`) | `[ ]` | *"Built a zero-`libc` ARM64 syscall library + `my_cat`/`my_ls`/`mini_readelf` (1.3 KB static binary, 76 B of code!) running on Snapdragon 732G."* |
+| **`sweetos`** *(FLAGSHIP)* | **Phases 2–4**, upgrade in **8 & 16** | `[ ]` | **Video!** Boot pure-C PID 1 on a phone (zero Android!) -> USB-C `nc 10.0.0.1 1337` -> live browser dashboard -> 120 Hz OLED console & `sweetboot`! |
+| **`sweetalloc`** | **Phase 5**, Lab 5.5 | `[ ]` | Diagram of coalescing + slab `malloc()` backed only by `mmap()`, with redzones, double-free check & benchmark vs `musl`! |
+| **`arm64-silicon-bench`** | **Phases 5–6** (`5.4`, `6.1–6.7`) | `[ ]` | **Plot/chart!** Real Kryo 470 Silver vs Gold L1/L2/L3/DRAM latency cliffs + catching real ARM64 memory reordering (`ldar`/`stlr`) live! |
+| **`sweet-kernel-4.14`** | **Phase 10** (`10.1–10.6`, `10.C`) | `[ ]` | Custom Snapdragon `4.14` kernel patches, custom ARM64 syscall, `initcall_debug` boot-time breakdown & `checkpatch.pl`-clean commits! |
+| **`sweetring-drv`** *(DRIVER FLAGSHIP)* | **Phase 11** (`11.2–11.7`) | `[ ]` | Full Linux char driver (`/dev/sweetring`) — ring buffer, blocking I/O, `poll`, `ioctl`, `/proc` `seq_file`, `sysfs`, `hrtimer` p99 jitter + oops autopsy! |
+| **`sweetwifi-cfg80211`** *(WLAN STANDOUT)* | **Labs 9.7 & 11.8** | `[ ]` | Pure-C `nl80211` `my_iw` + virtual FullMAC Wi-Fi driver (`sweetwifi.ko` advertising `"SweetLab-5G"` in `iw scan`) + `ath10k` notes! |
+| **`sweet-ebpf-raw`** | **Phase 12** (`12.3–12.5`) | `[ ]` | Hand-assembled `4.14` eBPF bytecode via `SYS_bpf(280)`, verifier proof, ARM64 JIT dump + `kretprobe` & `perf_event_open` profiler! |
+| **`sweetbox`** | **Phase 13** (`13.1–13.2`) | `[ ]` | Minimal C container runtime (`clone` namespaces, `overlayfs`, `pivot_root`, `veth`, cgroup cap + `seccomp-bpf` allowlist)! |
+| **`raw-binder-c`** *(bonus)* | **Phase 14**, Lab 14.2 | `[ ]` | Talking raw `BINDER_WRITE_READ` `ioctl` straight to Android 16 `servicemanager` from pure C (zero Java, zero AIDL)! |
+
+---
+
 ## Pre-Course Setup (Completed)
 
 - [x] Phone connected over `adb` (`6e8b3405`, `sweetin` / `M2101K6P`)
@@ -126,7 +145,7 @@
 - [x] **Lab 1.3** — Write reusable zero-dependency `minilib.h` + `my_ls` / `my_cat` `[SAFE-RAM]`
 - [x] **Lab 1.4** — Write custom linker script (`link.ld`) & inspect ELF mapping vs `/proc/self/maps` `[SAFE-RAM]`
 - [ ] **Lab 1.5** — Measure `char` signedness & struct packing / alignment traps on ARM64 `[SAFE-RAM]`
-- [ ] **Lab 1.6** — Parse ELF64 headers in C (`mini_readelf`) & match `llvm-readelf` `[SAFE-RAM]`
+- [ ] **Lab 1.6** — Parse ELF64 headers in C (`mini_readelf`) & match `llvm-readelf` `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweet-minilib]`**
 - [ ] **Lab 1.7** — *(BSP Career Drill)* Embedded C qualifier/pointer/bitwise drills + Python `elf_summary.py` `[SAFE-RAM]`
 - **Mastery Checkpoints:**
   - [ ] Can explain why `_start` exists and what happens if `_start` returns
@@ -154,7 +173,7 @@
 > Folder: `school/phase-03-first-os-pid1-initramfs/` · Whiteboard: `BOARD.md`
 - [ ] **3.B** — Beyond Your Phone: compare `initrd` vs `initramfs`, `SysVinit`/`OpenRC`/`runit`/`systemd`/`launchd`/Android `init`, job control
 - [ ] **Lab 3.1** — Build `initramfs.cpio.gz` (with `cpio` + your own `mkcpio.py`) & `test-boot-v1.img` `[SAFE-RAM]`
-- [ ] **Lab 3.2** — **FIRST BOOT** into your own SweetOS PID 1 via `fastboot boot` & verify in `ramoops` `[SAFE-RAM]`
+- [ ] **Lab 3.2** — **FIRST BOOT** into your own SweetOS PID 1 via `fastboot boot` & verify in `ramoops` `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweetos]`**
 - [ ] **Lab 3.3** — Write tiny `uevent`/`mknod` device populator (`devscan.c`, no `devtmpfs`!) `[SAFE-RAM]`
 - [ ] **Lab 3.4** — Processes, `clone()`, `execve()`, orphans, zombies & `SIGCHLD` in PID 1 `[SAFE-RAM]`
 - [ ] **Lab 3.5** — Mini boot-time hardware probe (`sysinfo` dump to `/dev/kmsg`) `[SAFE-RAM]`
@@ -169,7 +188,7 @@
 - [ ] **4.B** — Beyond Your Phone: compare `UART`/`I2C`/`SPI`/`PCIe`/`USB` buses & Unix `TTY`/`PTY` line disciplines
 - [ ] **Lab 4.1** — Live USB CDC-NCM ping between Arch laptop & SweetOS (`a600000.dwc3`) `[SAFE-RAM]`
 - [ ] **Lab 4.2** — Custom remote TCP shell server in pure C (`sweetsh` + file upload/exec) `[SAFE-RAM]`
-- [ ] **Lab 4.3** — Live HTTP/1.1 kernel telemetry dashboard (zero libraries, port `8080`) `[SAFE-RAM]`
+- [ ] **Lab 4.3** — Live HTTP/1.1 kernel telemetry dashboard (zero libraries, port `8080`) `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweetos]`**
 - [ ] **Lab 4.4** — Cross-compile static `musl` + `BusyBox` (and optional `dropbear` SSH) `[SAFE-RAM]`
 - [ ] **Lab 4.5** — Composite USB gadget: NCM + HID Keyboard/Mouse (`F_HID`, `/dev/hidg0`) `[SAFE-RAM]`
 - [ ] **Lab 4.6** — Virtual USB flash drive (`F_MASS_STORAGE`) + incoherency failure mode `[SAFE-RAM]`
@@ -189,7 +208,7 @@
 - [ ] **Lab 5.2** — Measure Copy-on-Write (`cow_bench.c`) `[SAFE-RAM]`
 - [ ] **Lab 5.3** — Decode virtual-to-physical mappings via `/proc/self/pagemap` `[SAFE-RAM]`
 - [ ] **Lab 5.4** — Probe Kryo 470 L1/L2/L3/DRAM cache hierarchy (`cache_probe.c`, Silver vs Gold) `[SAFE-RAM]`
-- [ ] **Lab 5.5** — Write `malloc()` / `free()` allocator from scratch (`sweetalloc.c`) `[SAFE-RAM]`
+- [ ] **Lab 5.5** — Write `malloc()` / `free()` allocator from scratch (`sweetalloc.c`) `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweetalloc]`**
 - [ ] **Lab 5.6** — Inspect `/proc/buddyinfo`, `/proc/slabinfo`, `/proc/vmstat`, `zram` compression `[SAFE-RAM]`
 - [ ] **Lab 5.7** — `mprotect` guard pages & userspace `SIGSEGV` demand pager `[SAFE-RAM]`
 - [ ] **Lab 5.8** — *(BSP Career Drill)* Live `CMA`, `reserved-memory` & `SMMU`/`IOMMU` (`kgsl` @ `0x05040000`) `[SAFE-RAM]`
@@ -209,7 +228,7 @@
 - [ ] **Lab 6.4** — Measure false sharing across 64-byte cache lines (`false_share.c`) `[SAFE-RAM]`
 - [ ] **Lab 6.5** — Build TAS spinlock, ticket lock & futex mutex (`locks.c`) `[SAFE-RAM]`
 - [ ] **Lab 6.6** — Observe CFS `nice`, CPU pinning & `SCHED_FIFO` throttling `[SAFE-RAM]`
-- [ ] **Lab 6.7** — Measure syscall & context-switch latency (`lat_bench.c`, same/cluster/cross) `[SAFE-RAM]`
+- [ ] **Lab 6.7** — Measure syscall & context-switch latency (`lat_bench.c`, same/cluster/cross) `[SAFE-RAM]` **`[PORTFOLIO-REPO: arm64-silicon-bench]`**
 - [ ] **6.C** — *(BSP Career Drill)* ISR golden rules (can/cannot run in hard IRQ) + `GICv3` (SGI/PPI/SPI) walkthrough
 - **Mastery Checkpoints:**
   - [ ] Can describe EL0–EL3 and name the 4 ARM64 exception vector classes
@@ -244,7 +263,7 @@
 - [ ] **Lab 8.4** — Bitmap font renderer + ANSI VT100 OLED console (`fb_console.c`) `[SAFE-RAM]`
 - [ ] **Lab 8.5** — Multitouch paint & Power/Vol visualizer (`touch_lab.c`) `[SAFE-RAM]`
 - [ ] **Lab 8.6** — Trigger real linear haptics (`aw8624_haptic`, `event1`) `[SAFE-RAM]`
-- [ ] **Lab 8.7** — Build real-time on-device OS monitor (`sweettop`) `[SAFE-RAM]`
+- [ ] **Lab 8.7** — Build real-time on-device OS monitor (`sweettop`) `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweetos]`**
 - [ ] **Lab 8.8** — Pure-C software 3D / raycaster / Game of Life demo `[OPTIONAL]` `[SAFE-RAM]`
 - **Mastery Checkpoints:**
   - [ ] Pure-C program draws zero-tear double-buffered frames at 60/120 Hz
@@ -261,7 +280,7 @@
 - [ ] **Lab 9.4** — `AF_UNIX` fd passing (`SCM_RIGHTS`) across sandboxed processes `[SAFE-RAM]`
 - [ ] **Lab 9.5** — Measure TCP throughput & congestion over USB-C (`ncm_iperf.c`) `[SAFE-RAM]`
 - [ ] **Lab 9.6** — Explore Qualcomm heterogeneous IPC (`Remoteproc`, `RPMSG`, `Glink`, `SMEM`, `QMI`/`QRTR`) `[CAUTION]`
-- [ ] **Lab 9.7** — WLAN / Wi-Fi deep dive (`802.11`, `cfg80211`/`mac80211`, pure-C `nl80211` `my_iw.c`, `qca_cld3` vs `ath10k`, Alpine Wi-Fi) `[SAFE-RAM]`
+- [ ] **Lab 9.7** — WLAN / Wi-Fi deep dive (`802.11`, `cfg80211`/`mac80211`, pure-C `nl80211` `my_iw.c`, `qca_cld3` vs `ath10k`, Alpine Wi-Fi) `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweetwifi-cfg80211]`**
 - **Mastery Checkpoints:**
   - [ ] Routed real internet from Arch through USB-C NAT into SweetOS
   - [ ] Raw `AF_PACKET` sniffer decoded TCP 3-way handshake without `libpcap`
@@ -274,7 +293,7 @@
 - [ ] **Lab 10.1** — Reproducible baseline build (zero edits, Clang 12 `r416183b` + `ccache`) `[SAFE-RAM]`
 - [ ] **Lab 10.2** — First kernel source patch (`start_kernel` banner in `init/main.c`) `[SAFE-RAM]`
 - [ ] **Lab 10.3** — Add brand-new custom ARM64 syscall (`sys_sweet_info`) + test PAN `[SAFE-RAM]`
-- [ ] **Lab 10.4** — Enable superpowers (`kprobes`, `ftrace`, `debugfs`, `ACM`, `PID_NS`/`USER_NS`, `systemd` flags, `DEVTMPFS`/`fbcon`) `[SAFE-RAM]`
+- [ ] **Lab 10.4** — Enable superpowers (`kprobes`, `ftrace`, `debugfs`, `ACM`, `PID_NS`/`USER_NS`, `systemd` flags, `DEVTMPFS`/`fbcon`) `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweet-kernel-4.14]`**
 - [ ] **Lab 10.5** — `git bisect` simulation & intentional boot-break decoding (`llvm-addr2line`) `[SAFE-RAM]`
 - [ ] **Lab 10.6** — Compare `4.14` vs mainline `6.x` (`sm7150` / `sweet` delta notes) `[SAFE-RAM]`
 - [ ] **10.C** — *(BSP Career Drill)* `checkpatch.pl --strict` & `Gerrit` patch-review workflow (`Change-Id`, `refs/for/`)
@@ -289,13 +308,13 @@
 > Folder: `school/phase-11-kernel-modules-drivers/` · Whiteboard: `BOARD.md`
 - [ ] **11.B** — Beyond Your Phone: `char`/`block`/`net_device` classes, PCIe/USB/I2C/SPI drivers, coherent vs streaming DMA, runtime PM
 - [ ] **Lab 11.1** — First loadable kernel module (`hello_lkm.ko` + `module_param`) `[SAFE-RAM]`
-- [ ] **Lab 11.2** — Char device ring buffer with blocking I/O, `poll`, & `ioctl` (`/dev/sweetring`) `[SAFE-RAM]`
+- [ ] **Lab 11.2** — Char device ring buffer with blocking I/O, `poll`, & `ioctl` (`/dev/sweetring`) `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweetring-drv]`**
 - [ ] **Lab 11.3** — `/proc/sweetstats` (`seq_file`) & `/sys/kernel/sweetlab/` (`kobject`) `[SAFE-RAM]`
 - [ ] **Lab 11.4** — `kthread`, workqueues & 1 kHz `hrtimer` jitter histogram `[SAFE-RAM]`
 - [ ] **Lab 11.5** — Read-only MMIO / `dma_alloc_coherent` & `platform_driver` DT probe `[CAUTION]`
 - [ ] **Lab 11.6** — Trigger NULL deref / sleeping-while-atomic / UAF & decode oops from `ramoops` `[SAFE-RAM]`
 - [ ] **Lab 11.7** — Per-CPU (`this_cpu_inc`) vs `atomic64` vs `spin_lock` benchmark in kernel `[SAFE-RAM]`
-- [ ] **Lab 11.8** — Write mini virtual FullMAC Wi-Fi driver (`sweetwifi.ko` via `cfg80211_ops`), `mac80211_hwsim` WPA2 lab & `ath10k` walk `[SAFE-RAM]`
+- [ ] **Lab 11.8** — Write mini virtual FullMAC Wi-Fi driver (`sweetwifi.ko` via `cfg80211_ops`), `mac80211_hwsim` WPA2 lab & `ath10k` walk `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweetwifi-cfg80211]`**
 - [ ] **11.C** — *(BSP Career Drill)* `PCIe` & `MHI` bus overview + coherent vs streaming DMA (`dma_alloc_coherent` vs `dma_map_single`)
 - **Mastery Checkpoints:**
   - [ ] Loaded, used, and cleanly unloaded real `.ko` char device with `read`, `poll`, `ioctl`
@@ -309,7 +328,7 @@
 - [ ] **Lab 12.1** — Trace real activity via `/sys/kernel/tracing` + `trace_marker` `[SAFE-RAM]`
 - [ ] **Lab 12.2** — `function_graph` tracer on `vfs_read` / `do_sys_open` `[SAFE-RAM]`
 - [ ] **Lab 12.3** — Write `kprobe` + `kretprobe` syscall latency tracer LKM (`kprobe_open.c`) `[SAFE-RAM]`
-- [ ] **Lab 12.4** — Hand-assemble raw eBPF bytecode (`SYS_bpf=280`), pass & break verifier, dump ARM64 JIT `[ADVANCED]` `[SAFE-RAM]`
+- [ ] **Lab 12.4** — Hand-assemble raw eBPF bytecode (`SYS_bpf=280`), pass & break verifier, dump ARM64 JIT `[ADVANCED]` `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweet-ebpf-raw]`**
 - [ ] **Lab 12.5** — Minimal hardware PMU profiler (`mini_perf.c`, `SYS_perf_event_open=241`) `[SAFE-RAM]`
 - [ ] **Lab 12.6** — Hunt intentional AB-BA deadlock with `LOCKDEP` / UAF with `KASAN` `[OPTIONAL]` `[SAFE-RAM]`
 - [ ] **12.C** — *(BSP Career Drill)* `crash`/`vmcore` full RAM-dump analysis & `JTAG`/`Lauterbach Trace32` concepts
@@ -323,7 +342,7 @@
 ### Phase 13 — Containers, Namespaces, Security, Exploit Defenses & Verified Boot
 > Folder: `school/phase-13-containers-security-selinux/` · Whiteboard: `BOARD.md`
 - [ ] **13.B** — Beyond Your Phone: DAC vs MAC (`SELinux`/`AppArmor`/`landlock`), `SMAP`/`SMEP` vs `PAN`/`PXN`/`PAC`/`BTI`/`MTE`, containers vs VMs/KVM/Firecracker
-- [ ] **Lab 13.1** — Build `sweetbox` container runtime in C (NS + `overlayfs` + `pivot_root` + `veth` + cgroup) `[SAFE-RAM]`
+- [ ] **Lab 13.1** — Build `sweetbox` container runtime in C (NS + `overlayfs` + `pivot_root` + `veth` + cgroup) `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweetbox]`**
 - [ ] **Lab 13.2** — Strict `aarch64` `seccomp-bpf` allowlist sandbox (`sandbox.c`) `[SAFE-RAM]`
 - [ ] **Lab 13.3** — Inspect & decode SELinux policies & `avc: denied` audits (`magiskpolicy`) `[CAUTION]`
 - [ ] **Lab 13.4** — Defensive audit: stack canary, integer overflow, TOCTOU, KASLR/PAN checks `[SAFE-RAM]`
@@ -338,7 +357,7 @@
 > Folder: `school/phase-14-android-internals-binder/` · Whiteboard: `BOARD.md`
 - [ ] **14.B** — Beyond Android: compare Desktop Linux vs Android vs iOS (`XNU`/Mach) vs Windows (`NT`)
 - [ ] **Lab 14.1** — Dissect Android's real boot (`init.rc`, `dmesg`, `getprop`, `APEX`, `dm-verity`) `[SAFE-RAM]`
-- [ ] **Lab 14.2** — Raw **Binder** `ioctl` (`BINDER_WRITE_READ`) to `servicemanager` in pure C `[ADVANCED]` `[SAFE-RAM]`
+- [ ] **Lab 14.2** — Raw **Binder** `ioctl` (`BINDER_WRITE_READ`) to `servicemanager` in pure C `[ADVANCED]` `[SAFE-RAM]` **`[PORTFOLIO-REPO: raw-binder-c]`**
 - [ ] **Lab 14.3** — Watch `Zygote` CoW fork, `SurfaceFlinger` VSync, `PSS` vs `RSS` `[SAFE-RAM]`
 - [ ] **Lab 14.4** — Reverse-engineer LineageOS 23.2 build anatomy (`BoardConfig.mk`, `super`, `lpdump`) `[SAFE-RAM]`
 - [ ] **Lab 14.5** — Package a native C tool as an Android daemon / KernelSU module `[SAFE-RAM]`

@@ -250,6 +250,7 @@ You do **NOT** have to only append to the bottom of `BOARD.md`. Act like a real 
    - Update **Live Resume State** (exact current phase, next action, blockers, active kernel, **Pace Status**, **Total Logged Hours**) and the **Target Pace Tracker** table (`Actual Hours`, `Completed?`, `Pace Note`).
    - Fill in any **Measured Numbers** discovered on `sweetin` (cache latencies, `getpid()`, flip intervals, build times, etc.) and **Golden Backup SHA-256** rows.
    - Prepend a short entry to **Session Log** (what we did, what surprised us, exact next step).
+   - **Portfolio & LinkedIn reminder:** Whenever the student finishes a lab tagged **`[PORTFOLIO-REPO: <name>]`** in `PROGRESS.md`, explicitly remind them to spin it out into its own clean **public GitHub repo** (README + ASCII diagram + real measured numbers + demo clip/screenshot — **scrubbing serial `6e8b3405`, backups, and secrets!**) and offer to draft a crisp LinkedIn post!
 3. **Git commit & push (whenever a phase completes OR the student ends a session!):**
    - Run `git status` first and verify **zero** `.img`, `.zip`, `.apk`, `backups/`, `kernel-src/`, or `kernel-out/` files are staged (especially never `modemst1`/`modemst2`/`persist`!).
    - Stage changes with a clear message (e.g., `Phase 1 complete: freestanding C, auxv, minilib.h` or `Session wrap-up: Lab 1.3`).
