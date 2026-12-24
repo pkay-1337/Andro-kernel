@@ -64,7 +64,10 @@ You literally have an unbrickable hardware flight recorder sitting on your desk.
   [Phase 0]  Lab Setup, Safety, Backups, Arch Toolchain, Hardware Map
       |
       v
-  [Phase 1]  Freestanding C, ELF, Linker Scripts, ARM64 ABI, Raw svc #0 Syscalls
+  [Phase 1]   Freestanding C, ELF, Linker Scripts, ARM64 ABI, Raw svc #0 Syscalls
+      |
+      v
+  [Phase 1.5] ARM64 Assembly Crash Course (x86-64 -> AArch64 Bridge + Pure .S Labs!)
       |
       v
   [Phase 2]  Boot Chain (PBL->XBL->ABL->Kernel), boot.img v2, Device Trees, ramoops
@@ -119,6 +122,7 @@ You literally have an unbrickable hardware flight recorder sitting on your desk.
 
 - [Phase 0 — Lab Setup, Safety Architecture & Hardware Reconnaissance](#phase-0--lab-setup-safety-architecture--hardware-reconnaissance)
 - [Phase 1 — Freestanding C, ELF Internals & Raw ARM64 Syscalls](#phase-1--freestanding-c-elf-internals--raw-arm64-syscalls)
+- [Phase 1.5 — ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge)](#phase-15--arm64-assembly-crash-course-x86-64---aarch64-bridge)
 - [Phase 2 — Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops`](#phase-2--boot-chain-forensics-bootimg-v2-device-trees--ramoops)
 - [Phase 3 — Building Your First Custom OS: Pure-C PID 1 & `initramfs`](#phase-3--building-your-first-custom-os-pure-c-pid-1--initramfs)
 - [Phase 4 — USB-C Gadget Engineering (`configfs`, NCM Shell, FunctionFS, HID, Storage)](#phase-4--usb-c-gadget-engineering-configfs-ncm-shell-functionfs-hid-storage)
@@ -483,6 +487,82 @@ HOST> clang -target aarch64-linux-elf \
 - [ ] You have a reusable, warning-free `minilib.h` tested on real `sweetin` hardware.
 - [ ] You can read `llvm-objdump -d` and `llvm-readelf -h -l` output comfortably.
 - [ ] You understand why `volatile` does not synchronize threads and why `char` is unsigned on ARM64.
+
+---
+
+## Phase 1.5 — ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge)
+
+- **Difficulty:** `[BEGINNER -> INTERMEDIATE]` *(super fast if you already know some x86!)*
+- **Estimated Time:** 1–2 sessions (2–4 hours)
+- **Goal:** Turn your existing x86 assembly intuition into effortless **ARM64 reading & writing** — so `head.S`, `entry.S`, `llvm-objdump -d`, `ldar`/`stlr`, and kernel oops dumps feel like plain English for the rest of the course!
+
+### 1.5.1 Why ARM64 Is Actually *Cleaner* Than x86
+1. **Fixed 32-bit instructions:** Every instruction is **always 4 bytes** (x86 ranges from 1 to 15 bytes!).
+2. **31 uniform registers (`x0`–`x30`) + zero register (`xzr`/`wzr`):** No weird special-purpose `cx` shift count or `dx:ax` multiply pairs! Reading `xzr` gives `0`; writing `xzr` discards the result.
+3. **Strict Load/Store architecture:** You **cannot** do `add [x0], x1` like x86 `add [rax], rbx`! You always: **`ldr`** from memory into a register -> **compute** on registers -> **`str`** back to memory.
+4. **64-bit `x0..x30` vs 32-bit `w0..w30`:** Writing to `w0` automatically **zeros** the top 32 bits of `x0` (just like `eax` zeros `rax` on x86-64!).
+5. **No `push` / `pop` instructions!** Instead, ARM64 uses **`stp`** (store pair) and **`ldp`** (load pair) with **pre/post-index** stack updates:
+   - `stp x29, x30, [sp, #-16]!` = `sp -= 16; store x29, x30` *(notice `!` means "update `sp`!" — two `push`es in one instruction!)*
+   - `ldp x29, x30, [sp], #16`   = `load x29, x30; sp += 16` *(two `pop`s in one instruction!)*
+   - **`sp` MUST always stay 16-byte aligned!**
+
+### 1.5.2 The `x86-64` -> `ARM64` Rosetta Stone
+
+| Operation | `x86-64` (Intel syntax) | `ARM64` (`AArch64`) | Notes |
+|---|---|---|---|
+| Move reg/imm | `mov rax, rbx` / `mov eax, 42` | `mov x0, x1` / `mov w0, #42` | `dst` is always **first** (like Intel!) |
+| Zero a reg | `xor eax, eax` | `mov x0, xzr` | Hardware zero register! |
+| Load / Store RAM | `mov rax, [rbx + 8]` | `ldr x0, [x1, #8]` / `str x0, [x1, #8]` | Also `ldrb`/`ldrh`/`ldp`/`stp` |
+| PC-relative addr | `lea rax, [rip + msg]` | `adrp x0, msg` + `add x0, x0, :lo12:msg` | `adrp` loads 4K page, `add` adds offset! |
+| Arithmetic | `add rax, rbx` | `add x0, x1, x2` | **3-operand!** `dst = src1 + src2` |
+| Compare & branch | `cmp rax, rbx; je label` | `cmp x0, x1; b.eq label` | Also `cbz x0, lbl` / `cbnz` (skip `cmp`!) |
+| Test bit & branch | `test eax, 1; jnz lbl` | `tbnz w0, #0, lbl` / `tbz` | Single-instruction bit test + jump! |
+| Function call / ret | `call fn` / `ret` | `bl fn` / `ret` | `bl` saves PC+4 in **`x30`** (NOT on stack!) |
+| Push / Pop pair | `push rbp; push ...` | `stp x29, x30, [sp, #-16]!` | Reverse with `ldp x29, x30, [sp], #16` |
+| Syscall trap | `syscall` (`rax`) | `svc #0` (`x8`) | Args in `x0..x5`, return in `x0` |
+| Breakpoint / Idle | `int3` / `hlt` | `brk #0` / `wfi` | Used by debuggers & idle loop! |
+| Memory fence | `mfence` | `dmb ish` / `dsb ish` / `isb` | Essential on weakly ordered ARM64! |
+| System regs (EL1) | `mov rax, cr3` / `rdmsr` | `mrs x0, ttbr0_el1` / `msr ...` | How kernels touch MMU, timers, `VBAR_EL1`! |
+| Return from IRQ/trap | `iretq` | `eret` | Restores `PC = ELR_EL1`, `PSTATE = SPSR_EL1`! |
+
+### 1.5.3 Reading Real ARM64 Prologues & Stack Frames (`x29`/`x30`)
+Every normal non-leaf C function starts and ends like this (exact pattern you'll see in `llvm-objdump -d` AND kernel oops traces!):
+```asm
+foo:
+    stp  x29, x30, [sp, #-16]!   // save caller's frame pointer & return address
+    mov  x29, sp                 // new frame pointer points to saved pair!
+    ...
+    bl   bar                     // overwrites x30! (good thing we saved it!)
+    ...
+    ldp  x29, x30, [sp], #16     // restore both & shrink frame
+    ret                          // jump to x30
+```
+**Why `x29` forms a linked list:** `[x29]` holds caller's `x29`, `[x29 + 8]` holds caller's `x30` (return PC)! That's literally how Linux prints **`Call trace:`** during a panic (`CONFIG_FRAME_POINTER=y`)!
+
+### 1.5.4 Hands-On Labs (Inside `school/phase-01.5-arm64-asm/`)
+
+#### Lab 1.5A — Pure ARM64 Assembly `hello_asm.S` (Zero C!) `[SAFE-RAM]`
+- Write a complete `.S` file with `.section .rodata` (`msg: .ascii "..."`), `.text`, `.global _start`, using `adrp`/`add`, `mov`, `svc #0` (`64` write, `94` exit_group).
+- Assemble & link directly with Clang (Clang accepts `.S` natively!):
+  ```bash
+  HOST> clang -target aarch64-linux-elf -nostdlib -static -fuse-ld=lld -Wl,-e,_start hello_asm.S -o hello_asm
+  ```
+- Push & run on `sweetin`! Check `ls -lh hello_asm` and `llvm-objdump -d hello_asm` — literally **every single byte is yours**!
+
+#### Lab 1.5B — Loops, Recursion & The Classic `x30` Bug (`fib_asm.S`) `[SAFE-RAM]`
+- Implement a loop summing `1..10` (`cmp` / `b.le` or `cbnz`) and exit with result `55` (check `echo $?`!).
+- Implement a **recursive** function (e.g., `fact(5) = 120`) saving `x29`/`x30` (+ callee-saved `x19`) with `stp`/`ldp`.
+- **Failure Mode:** Remove `stp x29, x30` / `ldp x29, x30` from `fact` — watch `bl fact` overwrite `x30` with the address *inside* `fact`, causing an **infinite return loop** (hang or stack overflow)! You'll never forget ARM64's link register again!
+
+#### Lab 1.5C — Read Real Compiler Output (`-S`) & Kernel Entry Syntax `[SAFE-RAM]`
+- Compile any C function (e.g. from `my_ls.c`) with `clang -target aarch64-linux-elf -S -O0` vs `-O2` and compare how Clang turns `if`, `for`, array indexing, and `struct` offsets into ARM64 instructions.
+- Spot `.align 11` (`2^11 = 2048`-byte vector table alignment!), `mrs`/`msr`, `adrp`, `eret`, and `dmb`/`isb` in Linux's `arch/arm64/kernel/head.S` / `entry.S` (prepares you directly for Phases 2, 6, 11, and Appendix G.1!).
+
+### 1.5.5 Mastery Checkpoints
+- [ ] You can translate basic x86-64 snippets (`mov`, `lea`, `push`/`pop`, `call`/`ret`, `cmp`/`je`, `syscall`) to ARM64 from memory.
+- [ ] You wrote, assembled, and ran a zero-C `.S` program (`hello_asm.S` + loop/recursion `fib_asm.S`) on `sweetin`.
+- [ ] You broke `x30` on purpose and understand why leaf vs non-leaf functions differ.
+- [ ] You can read `stp x29, x30, [sp, #-16]!`, `adrp`/`add`, `cbz`/`tbnz`, and `mrs`/`msr` fluently in `llvm-objdump -d`!
 
 ---
 

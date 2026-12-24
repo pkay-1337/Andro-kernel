@@ -31,7 +31,7 @@
 | Window | Target Phase(s) | Est. Hours | Actual Hours | Completed? | Pace Note |
 |---|---|---|---|---|---|
 | **Dec 22–24** *(pre-sprint)* | Phase 0 + Phase 1 (Labs 1.1–1.4) | ~4 | ~3.5 | `[~]` | Setup + Phase 0 done, Phase 1 `5/13` |
-| **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 2** (`boot.img`, DTB, `ramoops`) | ~12 | — | `[ ]` | |
+| **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1.5** (ARM64 asm!) + **Phase 2** (`boot.img`, DTB, `ramoops`) | ~14 | — | `[ ]` | |
 | **Dec 27–28** *(chhuti D3–D4)* | **Phase 3** (Pure-C PID 1 booted on `sweetin`!) | ~10 | — | `[ ]` | Huge milestone! |
 | **Dec 29–31** *(chhuti D5–D7)* | **Phase 4** (USB-C NCM shell, HTTP, `musl`/BusyBox) | ~14 | — | `[ ]` | |
 | **Jan 1–2** *(chhuti D8–D9)* | **Phase 5** (VM/CoW/`pagemap`/caches) *(or Alpine trophy!)* | ~12 | — | `[ ]` | |
@@ -57,6 +57,7 @@
 |---|---|---|---|
 | **0** | Lab Setup, Safety Architecture & Hardware Reconnaissance | `[x]` Done | 9 / 9 |
 | **1** | Freestanding C, ELF Internals & Raw ARM64 Syscalls | `[~]` In Progress | 5 / 13 |
+| **1.5** | ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge) | `[ ]` Not Started | 0 / 7 |
 | **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[ ]` Not Started | 0 / 11 |
 | **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[ ]` Not Started | 0 / 10 |
 | **4** | USB-C Gadget Engineering (`configfs`, NCM, FunctionFS, HID, Storage) | `[ ]` Not Started | 0 / 14 |
@@ -153,6 +154,17 @@
   - [ ] Reusable, warning-free `minilib.h` tested on real `sweetin` hardware
   - [ ] Can read `llvm-objdump -d` and `llvm-readelf -h -l` comfortably
   - [ ] Understand why `volatile` doesn't sync threads & why `char` is unsigned on ARM64
+
+### Phase 1.5 — ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge)
+> Folder: `school/phase-01.5-arm64-asm/` · Whiteboard: `BOARD.md`
+- [ ] **Lab 1.5A** — Pure ARM64 assembly `hello_asm.S` (zero C, `adrp`/`add`, `svc #0`) `[SAFE-RAM]`
+- [ ] **Lab 1.5B** — Loop (`1..10 = 55`) + recursive `fact(5) = 120` + break `x30` on purpose (`fib_asm.S`) `[SAFE-RAM]`
+- [ ] **Lab 1.5C** — Read Clang `-S` (`-O0` vs `-O2`) + spot `mrs`/`msr`/`eret`/`.align 11` in `head.S`/`entry.S` `[SAFE-RAM]`
+- **Mastery Checkpoints:**
+  - [ ] Can translate basic `x86-64` snippets (`mov`, `lea`, `push`/`pop`, `call`/`ret`, `cmp`/`je`, `syscall`) to ARM64
+  - [ ] Wrote, assembled & ran zero-C `.S` programs on `sweetin`
+  - [ ] Broke `x30` on purpose & understand leaf vs non-leaf functions
+  - [ ] Read `stp x29, x30`, `adrp`/`add`, `cbz`/`tbnz`, `mrs`/`msr` fluently in `llvm-objdump -d`
 
 ### Phase 2 — Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops`
 > Folder: `school/phase-02-boot-chain-dtb-ramoops/` · Whiteboard: `BOARD.md`

@@ -78,6 +78,7 @@ Everything lives in `/home/pk/sweet-flash/`. **All phase work lives inside `/hom
 |---|---|
 | `phase-00-lab-setup/` | Backups (SHA-256, `chmod 400`, `.gitignore`), `running.config`/`cmdline`/`iomem`, setup notes |
 | `phase-01-freestanding-c-syscalls/` | `hello_raw.c`, `minilib.h`, `link.ld`, `mini_readelf.c`, binaries, notes |
+| `phase-01.5-arm64-asm/` | `hello_asm.S`, `fib_asm.S`, `-S` dumps, `x86-64 -> ARM64` crash-course notes |
 | `phase-02-boot-chain-dtb-ramoops/` | `inspect_bootimg.py`, extracted `Image.gz`/`dtb.img`/`sweet.dts`, `ramoops` test logs |
 | `phase-03-first-os-pid1-initramfs/` | `init_v1.c`, `devscan.c`, `mkcpio.py`, `initramfs.cpio.gz`, `test-boot-v1.img`, logs |
 | `phase-04-usb-gadget-configfs/` | `usb_ncm.c`, `sweetsh`, HTTP dashboard, `musl`/BusyBox, HID/Mass Storage/FunctionFS |
