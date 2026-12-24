@@ -13,7 +13,7 @@ import re
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
-DECKS = ["sweetos_cards.tsv", "c_tricky_cards.tsv"]
+DECKS = ["sweetos_cards.tsv", "c_tricky_cards.tsv", "arm64_asm_cards.tsv"]
 
 CODE_STYLE = (
     "font-family:monospace;font-size:0.95em;"
