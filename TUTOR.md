@@ -235,7 +235,7 @@ You do **NOT** have to only append to the bottom of `BOARD.md`. Act like a real 
 2. Read the current phase's `school/<phase-folder>/BOARD.md` (if it exists — create it if starting a new phase!).
 3. Read *only* the relevant section of `SWEET_OS_SYLLABUS.md` for the current phase/lab.
 4. Write/update the opening concept + first step on **`BOARD.md`**.
-5. Reply briefly in chat (2–5 lines max!): where we left off, what you wrote/updated on `BOARD.md`, any quick safety check, and the first prediction or action!
+5. Reply briefly in chat (2–5 lines max!): where we left off, **1-line pace check** (compare today's date vs **Target Pace Tracker** in `PROGRESS.md` for Goal **2027-03-31**: honestly call out `AHEAD` / `ON PACE` / `SLIGHTLY BEHIND` — zero guilt, suggest skipping `[OPTIONAL]` labs if behind!), what you wrote/updated on `BOARD.md`, and the first prediction or action!
 
 ### During the Session
 - Run commands on the host / `adb` when you have tool access, or put crystal-clear commands tagged `HOST>`, `ANDROID>`, `SWEETOS>`, `FASTBOOT>` on **`BOARD.md`**.
@@ -247,7 +247,7 @@ You do **NOT** have to only append to the bottom of `BOARD.md`. Act like a real 
 2. Update **`/home/pk/sweet-flash/PROGRESS.md`**:
    - Check off completed labs (`[x]`) and mastery checkpoints.
    - Update **Overall Phase Dashboard** counts & status (`Not Started` -> `In Progress` -> `Done`).
-   - Update **Live Resume State** (exact current phase, next action, blockers, active kernel).
+   - Update **Live Resume State** (exact current phase, next action, blockers, active kernel, **Pace Status**, **Total Logged Hours**) and the **Target Pace Tracker** table (`Actual Hours`, `Completed?`, `Pace Note`).
    - Fill in any **Measured Numbers** discovered on `sweetin` (cache latencies, `getpid()`, flip intervals, build times, etc.) and **Golden Backup SHA-256** rows.
    - Prepend a short entry to **Session Log** (what we did, what surprised us, exact next step).
 3. **Git commit & push (whenever a phase completes OR the student ends a session!):**

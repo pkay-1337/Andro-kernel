@@ -141,6 +141,7 @@ You literally have an unbrickable hardware flight recorder sitting on your desk.
 - [Appendix E — Progress Tracker, Lab Log Template & Reading List](#appendix-e--progress-tracker-lab-log-template--reading-list)
 - [Appendix F — 52-Week Pacing Schedule (Beginner to Expert)](#appendix-f--52-week-pacing-schedule-beginner-to-expert)
 - [Appendix G — Future Exploration Backlog (Optional Deep-Dive Tracks)](#appendix-g--future-exploration-backlog-optional-deep-dive-tracks)
+- [Appendix H — Post-Completion Career & Qualcomm BSP Track (Group 2)](#appendix-h--post-completion-career--qualcomm-bsp-track-group-2)
 
 ---
 
@@ -469,6 +470,13 @@ HOST> clang -target aarch64-linux-elf \
 - Compare your C output byte-for-byte with `llvm-readelf -h -l hello_raw`.
 - **Bonus Kernel Reading:** Browse `fs/binfmt_elf.c` (`load_elf_binary`) in Linux `4.14` online to see how the real kernel does the exact same parsing!
 
+#### Lab 1.7 — Embedded C Interview Gauntlet & Python ELF Automation *(BSP Career Drill)* `[SAFE-RAM]`
+- **C qualifiers & pointers drill (tested verbatim in Qualcomm/embedded interviews!):**
+  - Read aloud & test: `const int *p` vs `int *const p` vs `const int *const p`, `static` (file scope vs function lifetime), `extern`, `volatile` (MMIO register polling — *not* thread sync!), `int (*p)[4]` (pointer to array) vs `int *p[4]` (array of pointers).
+  - Bitwise toolkit in C: set bit, clear bit, toggle bit, test bit, extract bitfield `(val >> shift) & mask`, power-of-2 check `(x && !(x & (x - 1)))`, **endianness swap** (`bswap32`/`bswap64`), and why C **bitfields** have compiler-dependent layout (never use them for wire/MMIO registers — use shifts + masks!).
+  - Classic write-on-whiteboard test: write **safe `memmove`**, **endianness detector**, and **pointer-only `strlen`/`strcmp`** with zero `libc`.
+- **Python automation:** Write a 25-line `elf_summary.py` (`struct.unpack_from`) scanning all compiled binaries in `school/phase-01-freestanding-c-syscalls/` and printing a neat table of `e_machine`, `e_entry`, total bytes, and `.text`/`.rodata`/`.data`/`.bss` sizes!
+
 ### 1.4 Mastery Checkpoints
 - [ ] You can explain why `_start` exists and what happens if `_start` returns.
 - [ ] You can write any ARM64 Linux syscall from scratch using `svc #0` without looking up x86 numbers.
@@ -644,6 +652,23 @@ Notice how **clean** the kernel address math is on Qualcomm ARM64:
 #### Lab 2.5 — Decode the Live `Image` ARM64 Header & `kernel.cmdline` `[SAFE-RAM]`
 - Parse the 64-byte ARM64 `Image` header (`code0`, `code1`, `text_offset`, `image_size`, `flags`, `magic="ARMd"`).
 - Compare `running.cmdline` with `boot.img`'s cmdline to see **exactly what ABL injected** (`androidboot.serialno`, `androidboot.hwc=INDIA`, `androidboot.product.hardware.sku=std`, `msm_drm.dsi_display0=dsi_k6_38_0c_0a_fhd_dsc_video_display:`, `ramoops_memreserve=4M`, `rcu_nocbs=0-7`, `cgroup_disable=pressure`).
+
+#### Lab 2.6 — TrustZone (`EL3`/`S-EL1`) Handoff & Boot-Time Profiling *(BSP Career Drill)* `[SAFE-RAM]`
+- **ARM TrustZone mental model (Secure vs Normal World):**
+  ```
+    Normal World (NS=1)                     Secure World (NS=0)
+    -------------------                     -------------------
+    EL0: Android apps / SweetOS             S-EL0: Trusted Apps (Keymaster, Gatekeeper, DRM)
+    EL1: Linux kernel                       S-EL1: QSEE / TrustZone OS
+    EL2: Hypervisor (QHEE/Gunyah/pKVM)      (no S-EL2 in ARMv8.0–8.3)
+                  \                             /
+                   +---> EL3: Secure Monitor <--+   (entered via `smc #0`!)
+  ```
+  - Why Linux can't read Keymaster keys or touch secure RAM banks (notice the gaps in `/proc/iomem`!).
+  - Compare Qualcomm's `PSCI` reboot/CPU-on calls (Linux asks EL3 via `smc #0` to power up `cpu1..cpu7` or reboot the SoC!).
+- **Boot-time profiling (real BSP daily job!):**
+  - Inspect `ANDROID> su -c "dmesg | head -n 40"` and search for slow `initcall` / `probe` gaps by timestamp `[    1.234567]`.
+  - Once on your Phase 10 kernel, add **`initcall_debug`** to `boot.img` cmdline and write a quick Python script ranking the **top 10 slowest drivers** by milliseconds!
 
 ### 2.3 Mastery Checkpoints
 - [ ] You can explain all 4 stages (`PBL -> XBL -> ABL -> Linux`) and what ABL passes in `x0`.
@@ -1113,6 +1138,16 @@ static void net_if_config(const char *ifname, unsigned int ip, unsigned int mask
 #### Lab 4.8 — Explore Bonus Gadgets (`F_MIDI`, `F_UAC2`, `F_UVC`) `[OPTIONAL]`
 - Turn your phone into a **USB MIDI controller** sending C-major chords into your laptop synth (`aseqdump`), or explore `UAC2` (USB audio class 2) descriptors.
 
+### 4.C Reading Real Datasheet Register Maps & `I2C`/`SPI`/`UART` Basics *(BSP Career Drill)*
+- **How BSP engineers turn a chip datasheet into C driver code:**
+  - Read a register table (`Base Addr + Offset`, `RO`/`RW`/`W1C` Write-1-to-Clear!, reset value, reserved bits — *always preserve reserved bits with read-modify-write: `reg = (reg & ~MASK) | VAL;`!*).
+  - Practice on `a600000.dwc3` / `qupv3` **read-only** docs or register defines inside Linux `drivers/usb/dwc3/core.h`!
+- **Three buses asked in every embedded interview (spot them on `sweetin` too!):**
+  - **`UART`:** async TX/RX, shared baud rate (`115200 8N1`), start/stop/parity bits, no clock line — used for `ttyMSM0` debug console.
+  - **`I2C`:** 2 wires (`SDA`, `SCL`, open-drain + pull-ups!), 7-bit address, ACK/NACK per byte, ~100 kHz–1 MHz — used on phones for `goodix_ts` touch, `aw8624` haptics, PMIC, battery fuel gauge!
+  - **`SPI`:** 4 wires (`SCLK`, `MOSI`, `MISO`, `CS`), full-duplex, push-pull (much faster: 10–50+ MHz!), `CPOL`/`CPHA` 4 clock modes — flash, displays, high-rate IMUs.
+  - Inspect live `I2C` devices on `sweetin`: `ANDROID> su -c "ls /sys/bus/i2c/devices/"`!
+
 ### 4.4 Mastery Checkpoints
 - [ ] You can bring up USB CDC-NCM from pure C PID 1 and `nc` / `ssh` into SweetOS over USB-C.
 - [ ] Your `sweetsh` server can upload & execute new ARM64 binaries in RAM in < 1 second.
@@ -1258,6 +1293,13 @@ static inline u64 read_cntvct(void) {
 - Print `siginfo->si_addr` and `ucontext_t` (`fault_address`, `pc`)!
 - **Expert Trick:** Dynamically call `mprotect(fault_page, 4096, PROT_READ|PROT_WRITE)` *inside the signal handler* and return — the CPU re-executes the faulting instruction and succeeds! (**You just implemented userspace demand paging!**)
 
+#### Lab 5.8 — Inspect Live `CMA`, `reserved-memory` & `SMMU`/`IOMMU` *(BSP Career Drill)* `[SAFE-RAM]`
+- **Why Qualcomm BSP JDs specifically ask about `CMA`, `reserved-memory`, and `SMMU`:**
+  - **`reserved-memory`:** Carve-outs locked off for `ramoops` (`0xB0000000`), modem, DSP, TrustZone, and splash screen — read sizes right from `ANDROID> su -c "ls -la /proc/device-tree/reserved-memory"`.
+  - **`CMA` (Contiguous Memory Allocator):** Check `CmaTotal` / `CmaFree` in `/proc/meminfo` — lends physically contiguous DMA buffers to camera/video/display when needed, and lends them to normal apps when idle!
+  - **`SMMU` / `IOMMU`:** Notice `05040000-0504ffff : /soc/arm,smmu-kgsl@5040000` in your `/proc/iomem`! Just like the CPU's MMU translates CPU virtual -> physical addresses, the **SMMU** sits between a peripheral (Adreno 618 GPU, camera, USB) and DRAM — giving hardware its own sandboxed page tables so a buggy GPU shader can't overwrite the Linux kernel!
+  - Inspect: `ANDROID> su -c "ls /sys/kernel/iommu_groups/ /sys/bus/platform/devices/*smmu* 2>/dev/null"` and `grep -i cma /proc/meminfo`.
+
 ### 5.3 Mastery Checkpoints
 - [ ] You can translate a 39-bit ARM64 virtual address into `(PGD, PMD, PTE, offset)` indices by hand.
 - [ ] You proved with `/proc/self/pagemap` that `mmap()` is lazy and `clone()` is Copy-on-Write.
@@ -1385,6 +1427,17 @@ Every transition EL0 -> EL1 enters the **Exception Vector Table** pointed to by 
   - Raw `getpid()` syscall round-trip (EL0 -> EL1 -> EL0)
   - 1-byte `pipe2()` ping-pong between two threads pinned to **same core** vs **same cluster** (`cpu0` & `cpu1`) vs **cross cluster** (`cpu0` & `cpu6`)!
 - Build a table of exact nanosecond/microsecond costs on Snapdragon 732G — every real systems engineer keeps these latency numbers in their head!
+
+### 6.C ISR Golden Rules & `GICv3` Interrupt Controller Walkthrough *(BSP Career Drill)*
+- **The #1 Qualcomm Interview Question — *"What can and CANNOT run inside an ISR (hard IRQ)?"***
+  - **CAN:** Read/clear hardware IRQ status bits, push data into a lock-free ring buffer, increment counters, `spin_lock()`, `kmalloc(..., GFP_ATOMIC)`, wake a wait queue / schedule a bottom half (`workqueue` / `tasklet` / threaded IRQ)!
+  - **CANNOT (instant hang/bug!):** Sleep (`msleep`, `mutex_lock`, `semaphore`), `copy_to_user`/`copy_from_user` (may page-fault!), `GFP_KERNEL` allocations, slow `printk`/I2C/SPI waits!
+  - **Rule of thumb:** Keep the hard IRQ top-half **< a few microseconds**; defer heavy work to a **threaded IRQ** or **workqueue**.
+- **How `GICv3` (Generic Interrupt Controller) routes interrupts across 8 cores:**
+  - **SGI** (0–15): Software-Generated Interrupts = **IPIs** (inter-processor rescheduling calls you saw in `/proc/interrupts`!).
+  - **PPI** (16–31): Private Peripheral Interrupts (per-core `arch_timer`!).
+  - **SPI** (32+): Shared Peripheral Interrupts (touch, UFS, USB `dwc3`, GPU — routed by **Distributor `GICD`** to **Redistributor `GICR`** -> **CPU interface `ICC_*_EL1`**!).
+  - **Verify live:** Run `cat /proc/interrupts | head -n 25` and classify each row as `SGI`, `PPI`, or `SPI`!
 
 ### 6.3 Mastery Checkpoints
 - [ ] You can describe EL0–EL3 and name the 4 ARM64 exception vector classes.
@@ -1728,14 +1781,53 @@ Every event is a simple **24-byte struct** on 64-bit Linux (`struct input_event 
 - Write a 60-line C sink/source sender over `usb0` measuring real MiB/s with `SO_SNDBUF`/`SO_RCVBUF` sizes `16K`, `64K`, `256K`, `1M`, `4M` and `TCP_NODELAY` on vs off!
 - Inspect `/proc/net/tcp`, `/proc/net/snmp`, and `ss -ti` (compare `cwnd`, `rtt`, retransmits!).
 
-#### Lab 9.6 — Explore Qualcomm Remoteproc & IPC Nodes (Read-Only) `[CAUTION]`
-- On LineageOS:
+#### Lab 9.6 — Explore Qualcomm Heterogeneous Co-Processor IPC (`Remoteproc`, `RPMSG`, `Glink`, `SMEM`, `QMI`/`QRTR`) `[CAUTION]`
+- **How Linux (HLOS) actually talks to modem/ADSP/SLPI/CDSP on Snapdragon:**
+  - **`Remoteproc`:** Boots/restarts co-processor ELF firmware images from `/vendor/firmware_mnt` and tracks crash recovery (Subsystem Restart / SSR!).
+  - **`SMEM`:** Shared Memory region mapped between AP (ARM64) and co-processors for boot metadata & IPC rings.
+  - **`Glink` / `RPMSG`:** Message-passing transport channels built on top of shared memory + mailbox doorbell interrupts (`IPCC`/`APCS`).
+  - **`QRTR` / `QMI`:** Qualcomm IPC Router (`AF_QIPCRTR` socket!) + typed RPC messages (`QMI`) used by Wi-Fi, modem, sensors, and charging services!
+- **Read-only inspection on LineageOS:**
   ```bash
   ANDROID> su -c "ls -la /sys/class/remoteproc/ /sys/kernel/boot_* 2>/dev/null"
   ANDROID> su -c "cat /sys/class/remoteproc/*/name /sys/class/remoteproc/*/state 2>/dev/null"
-  ANDROID> su -c "ls -la /dev/smd* /dev/rpmsg* /dev/diag /dev/wwan* /dev/ipa* 2>/dev/null"
+  ANDROID> su -c "ls -la /dev/smd* /dev/rpmsg* /dev/glink* /dev/diag /dev/wwan* /dev/ipa* 2>/dev/null"
   ```
-- Map out which co-processors power your phone's modem, Wi-Fi, audio DSP, and sensors!
+- Map out which co-processors power your phone's modem, Wi-Fi, audio DSP, and sensors — and trace the full stack (`App/Daemon -> QRTR/QMI -> Glink/RPMSG -> SMEM + Mailbox IRQ -> Co-Processor`)!
+
+#### Lab 9.7 — WLAN / Wi-Fi Deep Dive (`802.11`, `cfg80211`, `nl80211`, `qca_cld3` vs `ath10k`) `[INTERMEDIATE -> ADVANCED]` `[SAFE-RAM]`
+- **1. `802.11` fundamentals (why Wi-Fi is way messier than Ethernet!):**
+  - Half-duplex shared air medium (collisions, `CSMA/CA`, `RTS`/`CTS`, acks & retries!), channels (2.4 / 5 / 6 GHz), bandwidth (20/40/80/160 MHz), `MIMO` / spatial streams, signal attenuation & rate adaptation.
+  - Connection state machine: **Passive/Active Scan (`Beacon` / `Probe Req` + `Resp`) -> `Authentication` -> `Association` -> WPA2/WPA3 4-Way Handshake (`EAPOL` derives `PTK`/`GTK`!) -> Data frames!**
+  - Frame classes: **Management** (Beacon/Probe/Auth/Assoc/Deauth), **Control** (ACK/RTS/CTS), **Data** (your IP packets!).
+- **2. The Linux Wi-Fi software stack (connects straight back to Lab 9.3 Netlink!):**
+  ```
+    wpa_supplicant / hostapd / iw / NetworkManager
+                      |
+                      v  (Generic Netlink: `nl80211`!)
+                  cfg80211          (unified config API & regulatory domain)
+                 /        \
+           mac80211        FullMAC driver (firmware runs 802.11 MLME/state machine!)
+         (SoftMAC: host      e.g. qca_cld3 (downstream), brcmfmac
+          runs MLME!)
+           e.g. ath10k/ath11k/mt76
+                      |
+                      v
+             net_device (`wlan0`) -> sk_buff -> TCP/IP stack!
+  ```
+- **3. Qualcomm WLAN reality (`sweetin` downstream vs mainline):**
+  - Downstream Android `4.14`: **`qca_cld3`** (integrated WCN radio over `SNOC`/`ICNSS` + `QMI`/`QRTR` + closed firmware).
+  - Upstream mainline Linux `6.x`: **`ath10k` / `ath11k` / `ath12k`** (`QMI` + `SNOC`/`MHI`/`PCIe` + open host driver!).
+- **4. Hands-on mini-labs:**
+  - **Live probe on `sweetin`:**
+    ```bash
+    ANDROID> su -c "dmesg | grep -iE 'wlan|qca|wcn|icnss|cfg80211' | head -n 50"
+    ANDROID> su -c "ls -la /sys/class/net/wlan0 /sys/class/ieee80211/"
+    ANDROID> su -c "iw dev 2>/dev/null || cat /proc/net/wireless"
+    ```
+  - **Pure-C `nl80211` query tool (`my_iw.c`):** Open `socket(AF_NETLINK, SOCK_RAW, NETLINK_GENERIC)`, resolve `"nl80211"` family ID (`CTRL_CMD_GETFAMILY`), send `NL80211_CMD_GET_INTERFACE` / `NL80211_CMD_GET_STATION` -> print `wlan0` name, MAC, freq, and live RSSI signal strength **without `iw`!**
+  - **Frame capture (bonus on Arch laptop):** Check `iw list` for `monitor` mode; dissect a real `Beacon` frame's Information Elements (`SSID`, supported rates, RSN/WPA2)!
+  - *(Advanced tie-in with Phase 16)*: Research what daemons & firmware files are needed to bring up **`wlan0` inside Alpine / postmarketOS** on `sweetin` (`qca_cld3` vs mainline `ath10k`!).
 
 ### 9.3 Mastery Checkpoints
 - [ ] You routed real internet traffic from Arch through USB-C NAT into SweetOS.
@@ -1863,6 +1955,15 @@ HOST> make -C ~/sweet-os/kernel-src O=~/sweet-os/kernel-out \
 - Compare `arch/arm64/configs/sweet_defconfig` vs upstream `sm7150` DTS in modern Linux `6.x`!
 - List 5 major things that changed between `4.14` (2017) and `6.12+`: `io_uring`, BTF/CO-RE eBPF, `EEVDF` scheduler (replaced CFS!), `maple_tree` VMAs, `Rust for Linux`, `foliomap`/`folios`, **removal of out-of-tree Android vendor hacks**.
 
+### 10.C Upstream & Qualcomm Patch-Review Workflow (`checkpatch.pl` & `Gerrit`) *(BSP Career Drill)*
+- **Every Qualcomm / Android / LineageOS kernel team uses `Git` + `Gerrit`:**
+  - Unlike GitHub PRs (branches), **Gerrit reviews one commit at a time**, tracked by a **`Change-Id: I...`** trailer generated by Gerrit's `commit-msg` hook!
+  - Pushing a revision: `git commit --amend` -> `git push origin HEAD:refs/for/<branch>` (creates Patchset 2!).
+- **Linux mailing-list style (upstream):**
+  - Run `./scripts/checkpatch.pl --strict` on every commit/patch!
+  - Generate patches cleanly with `git format-patch -1` and check maintainers with `./scripts/get_maintainer.pl <file>`.
+- **Mini-drill:** Practice running `checkpatch.pl` on your Lab 10.2 `init/main.c` edit and writing a crisp commit message explaining *why* (not just *what*)!
+
 ### 10.3 Mastery Checkpoints
 - [ ] You compiled a working `4.14` `sweet` kernel locally on your Arch laptop with `ccache` + Clang 12.
 - [ ] `uname -a` confirms your custom version string on real hardware.
@@ -1980,6 +2081,29 @@ HOST> make -C ~/sweet-os/kernel-src O=~/sweet-os/kernel-out \
   3. `this_cpu_inc()` (per-CPU variable, summed on read!)
 - Measure total nanoseconds with `ktime_get_ns()` -> witness why every hot path in Linux (`net`, `vmstat`, `rcu`) uses **per-CPU variables**!
 
+#### Lab 11.8 — Write Your Own Mini Virtual Wi-Fi Driver (`sweetwifi0`) + `mac80211_hwsim` + `ath10k` Walk `[ADVANCED]` `[SAFE-RAM]`
+- **Reality check:** You don't need NDA Qualcomm register docs to master Linux Wi-Fi driver architecture! Build the **exact same skeleton** real FullMAC drivers use:
+- **Part A — Build `sweetwifi.ko` (~200 lines of C, pure virtual FullMAC driver!):**
+  - Allocate a wireless device with **`wiphy_new_nm(&sweetwifi_cfg_ops, ...)`** + `wiphy_register()` (register bands `2.4 GHz` / `5 GHz`, channels, supported modes `NL80211_IFTYPE_STATION`!).
+  - Allocate a matching **`net_device`** (`alloc_netdev` + `register_netdev` + `net_device_ops`: `.ndo_open`, `.ndo_stop`, `.ndo_start_xmit`) and link `wdev->wiphy`!
+  - Implement minimal `cfg80211_ops` callbacks:
+    - `.scan`: queue a `delayed_work` that reports fake networks (e.g. `"SweetLab-5G"`, `"QualcommDemo-2G"`) via **`cfg80211_inform_bss()`** and finishes with **`cfg80211_scan_done()`**!
+    - `.connect` / `.disconnect`: call **`cfg80211_connect_result()`** / `cfg80211_disconnected()` and log to `dmesg`!
+    - `.ndo_start_xmit`: count TX packets/bytes, inspect Ethernet/IP headers, and `dev_kfree_skb(skb)`!
+  - **Verify:** Load `insmod sweetwifi.ko` -> run `iw dev sweetwifi0 scan` -> **see `"SweetLab-5G"` come straight out of YOUR kernel module!**
+- **Part B — `mac80211_hwsim` (virtual real 802.11 radios!):**
+  - Enable `CONFIG_MAC80211_HWSIM=m` (on Phase 10 kernel or Arch laptop!), load `modprobe mac80211_hwsim radios=2` -> run real **`hostapd`** (AP on `wlan0`) + **`wpa_supplicant`** (Station on `wlan1`) + **`tcpdump`** on the virtual monitor interface to watch a **real WPA2 4-way handshake** frame-by-frame with zero RF hardware!
+- **Part C — Read a Real Qualcomm Wi-Fi Driver (`ath10k` / `ath11k`):**
+  - Browse upstream `drivers/net/wireless/ath/ath10k/` (or `ath11k/`): map `mac.c` (ops), `wmi.c` (firmware commands), `htt_rx.c` (RX descriptor rings), `qmi.c` (firmware handshake), and `snoc.c` (integrated Snapdragon bus) directly onto the concepts you built in Parts A & B! *(Huge Qualcomm Bangalore WLAN-team advantage!)*
+
+### 11.C `PCIe` & `MHI` Bus Overview + Coherent vs Streaming DMA *(BSP Career Drill)*
+- **Two buses huge in Qualcomm Bangalore BSP JDs:**
+  - **`PCIe`:** High-speed serial lanes connecting external modems, Wi-Fi 6/7 chips, NVMe SSDs, and GPUs. Drivers match `pci_device_id` (Vendor:Device ID), map BAR registers (`pci_iomap`), enable bus-mastering DMA, and handle **MSI/MSI-X** message-signaled interrupts!
+  - **`MHI` (Modem Host Interface):** Qualcomm's protocol running *over PCIe* to let a Linux host boot, configure, exchange control channels, and DMA-stream packets with a Snapdragon 5G modem/SDX chip!
+- **Coherent vs Streaming DMA (classic kernel interview question!):**
+  - **`dma_alloc_coherent()`:** Allocates long-lived shared ring buffers (both CPU & device see writes consistently; uncached or HW-coherent — ideal for descriptor rings!).
+  - **`dma_map_single()` / `dma_unmap_single()`:** Maps an existing `kmalloc` buffer for a **one-shot transfer** (faster cached RAM — driver *must* call `dma_sync_single_for_device()` before DMA and `dma_sync_single_for_cpu()` after, so stale CPU cache lines don't corrupt data!).
+
 ### 11.3 Mastery Checkpoints
 - [ ] You wrote, loaded, used, and cleanly unloaded a real `.ko` char device with blocking `read`, `poll`, and `ioctl`.
 - [ ] You built `/proc` (`seq_file`) and `sysfs` (`kobject`) interfaces with zero leaks on `rmmod`.
@@ -2082,6 +2206,15 @@ HOST> make -C ~/sweet-os/kernel-src O=~/sweet-os/kernel-out \
 - Intentionally write a module with an **AB-BA lock-order inversion** (Thread 1 locks A then B; Thread 2 locks B then A — doesn't even have to actually deadlock!).
 - Watch **`LOCKDEP` prove the potential deadlock mathematically** in `dmesg` on the very first run!
 
+### 12.C `crash` / `vmcore` RAM-Dump Analysis & `JTAG` / `Trace32` Concepts *(BSP Career Drill)*
+- **Beyond `ramoops` — how Qualcomm debugs catastrophic crashes in production:**
+  - **`ramoops`** gives you the last text `dmesg` lines (~2 MiB).
+  - **Full RAM dump (`vmcore` / Qualcomm crashdump):** Captures *all 6 GiB of DRAM + CPU registers* into files (on dev boards via EDL/Sahara/QPST)! Opened with the Linux **`crash`** utility (`crash vmlinux vmcore`) -> inspect *every* task stack (`bt`), `dmesg` (`log`), slab caches (`kmem`), mutex owners, and raw structs (`struct task_struct <addr>`) **post-mortem**!
+- **Hardware Debugging (`JTAG` / `Lauterbach Trace32`):**
+  - Works even when Linux is **completely dead, hung with IRQs off, or stuck in `PBL`/`XBL` before `ramoops` exists!**
+  - Plugs into physical chip debug pins -> halts any CPU core, reads/writes registers & physical RAM, sets hardware watchpoints, single-steps assembly, and reads live trace buffers!
+- **Drill:** Walk through one of your Phase 11 `ramoops` oops logs using the exact `crash`-style mental checklist: *faulting `pc`/`lr` -> `ESR`/`FAR` -> `Call trace` -> struct state -> lock held?*
+
 ### 12.3 Mastery Checkpoints
 - [ ] You can trace any process's syscalls and scheduling events via `/sys/kernel/tracing`.
 - [ ] You wrote a `kretprobe` measuring exact kernel function duration in nanoseconds.
@@ -2174,6 +2307,13 @@ A Linux container is just a normal process configured with 3 kernel primitives:
   2. Integer overflow in `size = count * elem_size` -> `kmalloc(size)` allocates too small! Fix with `kmalloc_array()` / `__builtin_mul_overflow()`.
   3. **TOCTOU** (Time-of-Check to Time-of-Use) double-fetch race across a user pointer! Explain why kernel code must copy structs from `__user` *once* into a kernel stack/heap copy before validating!
   4. Verify `ARM64_PAN` and `KASLR` in action (compare `/proc/kallsyms` `_text` address across two reboots!).
+
+### 13.C `pKVM` — Android Protected KVM *(BSP Career Drill)*
+- **Why Qualcomm & Google invest heavily in `pKVM` (modern Android 13–16+):**
+  - In normal KVM, the host Linux kernel (EL1) can read *all* guest VM memory — so if Linux gets rooted/exploited, every VM is compromised.
+  - **`pKVM` (Protected KVM)** shrinks the trusted code down to a **tiny verified hypervisor at `EL2`** that protects confidential guest VMs (*Android Virtualization Framework / Microdroid*!) **even from a compromised host Linux kernel!**
+  - Uses ARM64 **Stage-2 page tables** at EL2 to physically unmap protected guest pages from host EL1!
+  - *(Connects straight back to `sweetin`: Qualcomm locked EL2 with its own TrustZone/QHEE hypervisor on `4.14`, whereas newer Tensor/Snapdragon devices run `pKVM` cleanly on modern kernels!)*
 
 ### 13.3 Mastery Checkpoints
 - [ ] You built `sweetbox` — a working C container runtime with isolated PID, UTS, mount, network namespaces, and cgroup limits.
@@ -2284,6 +2424,15 @@ Pick 1–3 and take them all the way to clean documentation, benchmarks, and git
 
 ### 15.B Cross-Platform Systems Portability Rule
 Before shipping any capstone (`SweetBox`, `SweetTrace`, `SweetFS`, custom allocator, etc.), try compiling & running its core C code on **both** your **Arch Linux x86-64 laptop** AND **`sweetin` ARM64**! Catching endianness, `char` signedness, syscall-number, and memory-ordering assumptions across two ISAs is the hallmark of a real systems engineer.
+
+### 15.C ATS-Ready Resume Bullet Templates (Fill In Your REAL Numbers!)
+Once you ship labs/capstones, turn your GitHub repo (`Andro-kernel`) into crisp, measurable bullets — replace `[X]` with values from `PROGRESS.md`!
+
+- *"Engineered a freestanding zero-`libc` ARM64 Linux userspace (`_start`, raw `svc #0` syscall layer, custom `link.ld`, `minilib.h`, ELF64 parser) and booted a pure-C **PID 1** (`initramfs`, manual `/sys`-driven `mknod` without `devtmpfs`) on Snapdragon 732G via `fastboot boot`, using `ramoops` (`0xB0000000`) for crash diagnostics."*
+- *"Built a USB-C **`configfs` CDC-NCM** gadget (`a600000.dwc3`) with a pure-C TCP shell server, live HTTP telemetry dashboard, and composite `F_HID`/`FunctionFS` personalities; achieved `[X] ms` RTT and `[X] MiB/s` throughput."*
+- *"Implemented direct **DRM/KMS** (`/dev/dri/card0`) double-buffered rendering (`[60/120 Hz]`, zero-tear VBlank flips), an ANSI bitmap terminal, Type-B multitouch (`goodix_ts`), and `aw8624` force-feedback haptics without Android/X11/Wayland."*
+- *"Compiled and customized **Linux `4.14` (`arm64`)** for SM7150 (`sweetin`), adding a custom ARM64 syscall, enabling `kprobes`/`ftrace`/`debugfs`/namespaces, and implementing a character device driver (`/dev/sweetring`) with blocking I/O, `poll`, `ioctl`, `/proc` (`seq_file`), `sysfs`, and `hrtimer` latency profiling (`[X] us` p99 jitter)."*
+- *"Assembled raw **eBPF bytecode** via `SYS_bpf` (ARM64 JIT dump verified), profiled Kryo 470 cache hierarchy (`L1=[X] ns, L2=[X] ns, L3=[X] ns, DRAM=[X] ns`) and memory ordering (`ldar`/`stlr`), and built a C container runtime (`clone` namespaces, `overlayfs`, `pivot_root`, `seccomp-bpf`)."*
 
 ### 15.2 Real-World Upstream Engineering Habits
 - Read kernel code before asking: `git grep`, `cscope`/`ctags`/`clangd` (`scripts/clang-tools/gen_compile_commands.py`).
@@ -2917,6 +3066,46 @@ Everything below is parked here on purpose — revisit this menu whenever someth
 | *"I want to control real physical stuff!"* | **Track G.3** (IR blaster `/dev/lirc0`, torch LEDs, USB Host, ALSA synth, IMU) |
 | *"I want deep networking or GUI protocol mastery!"* | **Track G.4** (Userspace TCP/IP stack + raw Wayland client) |
 | *"I want to break drivers & build bulletproof infra!"* | **Track G.5** (Driver fuzzer + EL2/KVM study + QEMU CI) |
+
+---
+
+## Appendix H — Post-Completion Career & Qualcomm BSP Track (Group 2)
+
+> **Purpose:** Everything here goes *beyond* `sweetin` (non-phone, QEMU, build-system, hardware-bench, and interview-prep topics requested by **Qualcomm Bangalore** and similar Linux Kernel / Core BSP / Embedded Firmware roles). **Park this until you finish Phases 0–16** — then turn any module below into its own mini-syllabus!
+
+### H.1 Embedded Linux Build Systems (`Buildroot` & `Yocto / OpenEmbedded`)
+- **Buildroot** *(runs comfortably locally on 84 GiB free disk!)*: Generate a custom ARM64 kernel + rootfs + toolchain + SDK with `make menuconfig` and custom packages (`Config.in` + `.mk`).
+- **Yocto Project / OpenEmbedded** *(needs larger disk / cloud VM)*: BitBake syntax, `.bb` / `.bbappend` recipes, layers (`meta-*`), `devtool`, `MACHINE` configs, and generating reproducible SDKs & OTA images.
+
+### H.2 Real-Time Operating Systems (`FreeRTOS` / `Zephyr` / `ThreadX` Concepts)
+- Understand why Qualcomm's modem/DSP/sensor co-processors run RTOSes (`QuRT` / `ThreadX`) instead of Linux: hard real-time determinism, tiny RAM footprint (KiB!), no MMU or simple MPU, tickless idle, priority inheritance, ISR-to-task queues/notifications.
+- Hands-on option: Build & run a **Zephyr** or **FreeRTOS** multi-task + ISR demo inside **`qemu-system-arm`** (or on a cheap STM32 / ESP32 board later!).
+
+### H.3 Standalone Bootloaders & ARM Server Standards (`U-Boot`, `UEFI / EDK2`, `ACPI`)
+- **`U-Boot`:** Build and boot a Linux kernel + DTB inside `qemu-system-aarch64` using `extlinux.conf` / FIT images.
+- **`UEFI / EDK2` + `ACPI`:** Write a tiny "Hello UEFI" `.efi` app, inspect ACPI tables (`acpidump` / `iasl` on your Arch laptop!), and learn **Arm SystemReady / BSA / SBSA / FWTS** compliance standards (frequently mentioned in Qualcomm Bangalore server/compute BSP JDs!).
+
+### H.4 Hardware Lab Bench Tooling (Beyond USB-C Phone)
+- Reading full board **schematics** & peripheral **datasheets** (`I2C`, `SPI`, `UART`, `CAN`, `PCIe` timing diagrams & pinmux).
+- **`OpenOCD` + `GDB`** over **JTAG / SWD** (halting a real MCU or QEMU core, setting hardware watchpoints, inspecting registers before any OS runs).
+- **Logic analyzers** (`sigrok` / PulseView) to decode real `I2C`/`SPI`/`UART` wire waveforms.
+
+### H.5 Hardware Virtualization Lab (On Your Arch `x86-64` Laptop!)
+- Because `sweetin` locks EL2, do hands-on hypervisor labs on your laptop (`Intel VT-x` / `KVM`!):
+  - Run minimal Linux VMs with **`QEMU` + `KVM`** (`-enable-kvm`, `-s -S` kernel GDB stub!)
+  - Study **`virtio`** paravirtualized drivers, **Stage-2 / EPT** paging, and **Firecracker** microVMs!
+
+### H.6 Qualcomm Bangalore Interview Gauntlet
+- **DSA for Systems (in C/C++):** Arrays, strings, linked lists (reverse, Floyd cycle detection, merge), stacks/queues (thread-safe circular buffer!), binary trees, hash maps, sorting, and **heavy bit manipulation** (bit count, endian swap, power-of-2, aligning addresses up/down to `PAGE_SIZE`!).
+- **Modern C++ Essentials** *(for Android HAL / framework roles)*: RAII, `unique_ptr`/`shared_ptr`, move semantics, vtables/virtual destructors, STL containers, `std::mutex`/`std::atomic`.
+- **Live Debugging Scenarios (practice out loud!):**
+  - *"Random segfault in production — how do you narrow it down?"*
+  - *"System deadlocks intermittently across 2 cores — walk through your diagnosis."*
+  - *"What can and cannot execute inside an ISR vs a threaded IRQ vs a workqueue?"*
+  - *"Spinlock vs mutex vs semaphore vs RCU — pick one for each scenario."*
+  - *"Memory leak vs OOM vs fragmentation — how do you tell them apart on Linux?"*
+  - *"Board boot suddenly got 3 seconds slower — how do you bisect it?"*
+- **Mock rubric:** Explain *mechanism + trade-off + real example from your `sweetin` repo* for every answer!
 
 ---
 

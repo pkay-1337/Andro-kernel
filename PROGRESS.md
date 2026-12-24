@@ -14,11 +14,40 @@
 ## Live Resume State (Update at the End of Every Session!)
 
 - **Current Phase:** `Phase 1 — Freestanding C, ELF Internals & Raw ARM64 Syscalls`
-- **Next Action:** Answer **Lab 1.5 (`traps.c`)** Prediction Box on `school/phase-01-freestanding-c-syscalls/BOARD.md` (ARM64 vs x86-64 `char`, struct padding, unaligned load), run `traps` on `sweetin`, then finish **Lab 1.6 (`mini_readelf.c`)** to close Phase 1!
+- **Next Action:** **Holiday Day 1 (Dec 25):** Finish **Lab 1.5 (`traps.c`)**, **Lab 1.6 (`mini_readelf.c`)**, and **Lab 1.7 (BSP C drills + `elf_summary.py`)** -> aim to wrap Phase 1 (`13/13`)!
 - **Active Kernel on Phone:** `4.14.357-openela-dvstrg-kns-g7a173ea96171` (prebuilt LineageOS 23.2 / KernelSU Next)
-- **Custom Kernel Built Yet?:** `No` (planned in Phase 10)
+- **Custom Kernel Built Yet?:** `No` (planned in Phase 10, target **Feb 9–18**)
+- **Pace Status (Target: Mar 31, 2027):** `ON PACE` — Sprint starts tomorrow (**Dec 25**, 9-day chhuti through Jan 2!)
+- **Total Logged Hours:** `~3.5 hrs` (Sessions 1–3) / `~200 hrs` target
 - **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (Power works) -> strictly `fastboot boot` only (never flash `boot`/`recovery`), use **touchscreen (`goodix_ts`)** for Phase 8 / Phase 16 `sweetboot` menus!
-- **Last Completed Lab:** **Phase 1, Lab 1.4 (`link.ld` + `layout.c`)** — matched `.text`/`.rodata`/`.data`/`.bss`/`[stack]` straight to `/proc/self/maps` & caught hardware MMU `SIGSEGV` writing to `.rodata` (`5/12` done!)
+- **Last Completed Lab:** **Phase 1, Lab 1.4 (`link.ld` + `layout.c`)** (`5/13` done!)
+
+---
+
+## Target Pace Tracker (Goal: Job-Ready + Capstone by **2027-03-31**)
+
+> **Rules:** ~5–6 focused hrs/day during **9-day holiday (Dec 25–Jan 2)** (~45–55 hrs), then **~1.5–2 hrs/day avg** with office (**Jan 3–Mar 31**, ~130–175 hrs). Tutor checks **today's date vs Target End** at every session start/end (`AHEAD` / `ON PACE` / `SLIGHTLY BEHIND` / `BEHIND — adjust!`). Zero guilt — adjust honestly if office gets busy!
+
+| Window | Target Phase(s) | Est. Hours | Actual Hours | Completed? | Pace Note |
+|---|---|---|---|---|---|
+| **Dec 22–24** *(pre-sprint)* | Phase 0 + Phase 1 (Labs 1.1–1.4) | ~4 | ~3.5 | `[~]` | Setup + Phase 0 done, Phase 1 `5/13` |
+| **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 2** (`boot.img`, DTB, `ramoops`) | ~12 | — | `[ ]` | |
+| **Dec 27–28** *(chhuti D3–D4)* | **Phase 3** (Pure-C PID 1 booted on `sweetin`!) | ~10 | — | `[ ]` | Huge milestone! |
+| **Dec 29–31** *(chhuti D5–D7)* | **Phase 4** (USB-C NCM shell, HTTP, `musl`/BusyBox) | ~14 | — | `[ ]` | |
+| **Jan 1–2** *(chhuti D8–D9)* | **Phase 5** (VM/CoW/`pagemap`/caches) *(or Alpine trophy!)* | ~12 | — | `[ ]` | |
+| **Jan 3–12** *(office)* | **Phase 6** (Sched, IRQs/GICv3, barriers, futex) | ~14 | — | `[ ]` | |
+| **Jan 13–21** *(office)* | **Phase 7** (VFS, `ext4`, `epoll`, **Alpine Lab 16.3!**) | ~14 | — | `[ ]` | |
+| **Jan 22–31** *(office)* | **Phase 8** (120 Hz OLED DRM, VT100, touch, haptics) | ~16 | — | `[ ]` | |
+| **Feb 1–8** *(office)* | **Phase 9** (Net, Netlink, IPC, **WLAN `my_iw.c`**) | ~12 | — | `[ ]` | |
+| **Feb 9–18** *(office)* | **Phase 10** (Build custom **`sweet` 4.14 kernel**!) | ~16 | — | `[ ]` | Big milestone! |
+| **Feb 19–28** *(office)* | **Phase 11** (`.ko` `/dev/sweetring` + **`sweetwifi.ko`**!) | ~18 | — | `[ ]` | Job-ready threshold! |
+| **Mar 1–10** *(office)* | **Phase 12** (`tracefs`, `kprobes`, **raw eBPF**, `perf`) | ~14 | — | `[ ]` | |
+| **Mar 11–18** *(office)* | **Phase 13** (`sweetbox`, `seccomp`, SELinux, `pKVM`) | ~12 | — | `[ ]` | |
+| **Mar 19–24** *(office)* | **Phase 14** (Android internals + raw C **Binder**) | ~10 | — | `[ ]` | |
+| **Mar 25–31** *(office)* | **Phase 15** (1 polished Capstone + **ATS resume bullets**) | ~16 | — | `[ ]` | Apply to roles! |
+| **April+ (bonus)** | Remaining Phase 16 distros + Appendices G & H | optional | — | `[ ]` | |
+
+> **Slippage rule:** If behind by `> 4 days`, skip `[OPTIONAL]` labs first (Labs 4.8, 8.8, 12.6, bonus gadgets) — never skip core labs!
 
 ---
 
@@ -27,21 +56,21 @@
 | Phase | Title | Status | Checkboxes Done |
 |---|---|---|---|
 | **0** | Lab Setup, Safety Architecture & Hardware Reconnaissance | `[x]` Done | 9 / 9 |
-| **1** | Freestanding C, ELF Internals & Raw ARM64 Syscalls | `[~]` In Progress | 5 / 12 |
-| **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[ ]` Not Started | 0 / 10 |
+| **1** | Freestanding C, ELF Internals & Raw ARM64 Syscalls | `[~]` In Progress | 5 / 13 |
+| **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[ ]` Not Started | 0 / 11 |
 | **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[ ]` Not Started | 0 / 10 |
-| **4** | USB-C Gadget Engineering (`configfs`, NCM, FunctionFS, HID, Storage) | `[ ]` Not Started | 0 / 13 |
-| **5** | Memory Management & ARM64 39-Bit Virtual Memory Internals | `[ ]` Not Started | 0 / 13 |
-| **6** | Scheduling, Interrupts, Concurrency & ARM64 Multicore Architecture | `[ ]` Not Started | 0 / 13 |
+| **4** | USB-C Gadget Engineering (`configfs`, NCM, FunctionFS, HID, Storage) | `[ ]` Not Started | 0 / 14 |
+| **5** | Memory Management & ARM64 39-Bit Virtual Memory Internals | `[ ]` Not Started | 0 / 14 |
+| **6** | Scheduling, Interrupts, Concurrency & ARM64 Multicore Architecture | `[ ]` Not Started | 0 / 14 |
 | **7** | Filesystems, Block I/O, UFS Storage & Persistent Rootfs | `[ ]` Not Started | 0 / 13 |
 | **8** | Bare-Metal Display, Graphics, Input & Haptics (No Android, No X11) | `[ ]` Not Started | 0 / 13 |
-| **9** | Linux Networking Stack, Raw Sockets, Netlink & Qualcomm Radio | `[ ]` Not Started | 0 / 11 |
-| **10** | Building Your Own `sweet` Linux Kernel (`4.14.x`) From Source | `[ ]` Not Started | 0 / 12 |
-| **11** | Writing Real Linux Kernel Modules & Hardware Drivers | `[ ]` Not Started | 0 / 12 |
-| **12** | Tracing, Profiling, Kernel Debugging & Raw eBPF on `4.14` | `[ ]` Not Started | 0 / 12 |
-| **13** | Containers, Namespaces, Security, Mitigations & Verified Boot | `[ ]` Not Started | 0 / 9 |
+| **9** | Linux Networking Stack, Raw Sockets, Netlink & Qualcomm Radio | `[ ]` Not Started | 0 / 12 |
+| **10** | Building Your Own `sweet` Linux Kernel (`4.14.x`) From Source | `[ ]` Not Started | 0 / 13 |
+| **11** | Writing Real Linux Kernel Modules & Hardware Drivers | `[ ]` Not Started | 0 / 14 |
+| **12** | Tracing, Profiling, Kernel Debugging & Raw eBPF on `4.14` | `[ ]` Not Started | 0 / 13 |
+| **13** | Containers, Namespaces, Security, Mitigations & Verified Boot | `[ ]` Not Started | 0 / 10 |
 | **14** | Bridging Back to Android OS Internals (With Kernel Eyes) | `[ ]` Not Started | 0 / 9 |
-| **15** | Expert Capstones, Mainline Linux `6.x` & Upstream Engineering | `[ ]` Not Started | 0 / 7 |
+| **15** | Expert Capstones, Mainline Linux `6.x` & Upstream Engineering | `[ ]` Not Started | 0 / 8 |
 | **16** | Real Linux Distros, Multi-Booting & Pocket Server | `[ ]` Not Started | 0 / 14 |
 | **G** | Future Exploration Backlog (Optional Tracks) | `[ ]` Parked | 0 / 26 |
 
@@ -98,6 +127,7 @@
 - [x] **Lab 1.4** — Write custom linker script (`link.ld`) & inspect ELF mapping vs `/proc/self/maps` `[SAFE-RAM]`
 - [ ] **Lab 1.5** — Measure `char` signedness & struct packing / alignment traps on ARM64 `[SAFE-RAM]`
 - [ ] **Lab 1.6** — Parse ELF64 headers in C (`mini_readelf`) & match `llvm-readelf` `[SAFE-RAM]`
+- [ ] **Lab 1.7** — *(BSP Career Drill)* Embedded C qualifier/pointer/bitwise drills + Python `elf_summary.py` `[SAFE-RAM]`
 - **Mastery Checkpoints:**
   - [ ] Can explain why `_start` exists and what happens if `_start` returns
   - [ ] Can write any ARM64 Linux syscall from scratch using `svc #0`
@@ -113,6 +143,7 @@
 - [ ] **Lab 2.3** — Split & decompile `dtb.img` / `dtbo.img` with `dtc`, inspect `/proc/device-tree` `[SAFE-RAM]`
 - [ ] **Lab 2.4** — Test `ramoops` (`pstore`) live across a warm reboot `[SAFE-RAM]`
 - [ ] **Lab 2.5** — Decode live ARM64 `Image` header (`ARMd`) & ABL-injected `cmdline` `[SAFE-RAM]`
+- [ ] **Lab 2.6** — *(BSP Career Drill)* TrustZone (`EL3`/`S-EL1`) handoff map + boot-time profiling (`initcall_debug`) `[SAFE-RAM]`
 - **Mastery Checkpoints:**
   - [ ] Can explain all 4 stages (`PBL -> XBL -> ABL -> Linux`) & what ABL passes in `x0`
   - [ ] Extracted `kernel`, `ramdisk`, `dtb` from backup `boot.img` & verified sizes match zip
@@ -144,6 +175,7 @@
 - [ ] **Lab 4.6** — Virtual USB flash drive (`F_MASS_STORAGE`) + incoherency failure mode `[SAFE-RAM]`
 - [ ] **Lab 4.7** — Miniature `adbd` over FunctionFS (`F_FS`) `[ADVANCED]` `[SAFE-RAM]`
 - [ ] **Lab 4.8** — Bonus gadgets (`F_MIDI`, `F_UAC2`, `F_UVC`) `[OPTIONAL]`
+- [ ] **4.C** — *(BSP Career Drill)* Reading datasheet register maps (RO/RW/W1C/RMW) + `I2C`/`SPI`/`UART` protocol basics
 - **Mastery Checkpoints:**
   - [ ] Bring up USB CDC-NCM from pure C PID 1 & connect over USB-C
   - [ ] `sweetsh` can upload & run new ARM64 binaries in RAM in < 1 second
@@ -160,6 +192,7 @@
 - [ ] **Lab 5.5** — Write `malloc()` / `free()` allocator from scratch (`sweetalloc.c`) `[SAFE-RAM]`
 - [ ] **Lab 5.6** — Inspect `/proc/buddyinfo`, `/proc/slabinfo`, `/proc/vmstat`, `zram` compression `[SAFE-RAM]`
 - [ ] **Lab 5.7** — `mprotect` guard pages & userspace `SIGSEGV` demand pager `[SAFE-RAM]`
+- [ ] **Lab 5.8** — *(BSP Career Drill)* Live `CMA`, `reserved-memory` & `SMMU`/`IOMMU` (`kgsl` @ `0x05040000`) `[SAFE-RAM]`
 - **Mastery Checkpoints:**
   - [ ] Can translate a 39-bit ARM64 VA into `(PGD, PMD, PTE, offset)` indices by hand
   - [ ] Proved via `/proc/self/pagemap` that `mmap()` is lazy & `clone()` is Copy-on-Write
@@ -177,6 +210,7 @@
 - [ ] **Lab 6.5** — Build TAS spinlock, ticket lock & futex mutex (`locks.c`) `[SAFE-RAM]`
 - [ ] **Lab 6.6** — Observe CFS `nice`, CPU pinning & `SCHED_FIFO` throttling `[SAFE-RAM]`
 - [ ] **Lab 6.7** — Measure syscall & context-switch latency (`lat_bench.c`, same/cluster/cross) `[SAFE-RAM]`
+- [ ] **6.C** — *(BSP Career Drill)* ISR golden rules (can/cannot run in hard IRQ) + `GICv3` (SGI/PPI/SPI) walkthrough
 - **Mastery Checkpoints:**
   - [ ] Can describe EL0–EL3 and name the 4 ARM64 exception vector classes
   - [ ] Caught real memory reordering on Kryo 470 & fixed with `ldar`/`stlr`
@@ -226,7 +260,8 @@
 - [ ] **Lab 9.3** — Mini `ip addr` (`NETLINK_ROUTE`) + hotplug `uevent` listener (`AF_NETLINK`) `[SAFE-RAM]`
 - [ ] **Lab 9.4** — `AF_UNIX` fd passing (`SCM_RIGHTS`) across sandboxed processes `[SAFE-RAM]`
 - [ ] **Lab 9.5** — Measure TCP throughput & congestion over USB-C (`ncm_iperf.c`) `[SAFE-RAM]`
-- [ ] **Lab 9.6** — Explore Qualcomm `remoteproc` / `smd` / `ipa` IPC nodes `[CAUTION]`
+- [ ] **Lab 9.6** — Explore Qualcomm heterogeneous IPC (`Remoteproc`, `RPMSG`, `Glink`, `SMEM`, `QMI`/`QRTR`) `[CAUTION]`
+- [ ] **Lab 9.7** — WLAN / Wi-Fi deep dive (`802.11`, `cfg80211`/`mac80211`, pure-C `nl80211` `my_iw.c`, `qca_cld3` vs `ath10k`, Alpine Wi-Fi) `[SAFE-RAM]`
 - **Mastery Checkpoints:**
   - [ ] Routed real internet from Arch through USB-C NAT into SweetOS
   - [ ] Raw `AF_PACKET` sniffer decoded TCP 3-way handshake without `libpcap`
@@ -242,6 +277,7 @@
 - [ ] **Lab 10.4** — Enable superpowers (`kprobes`, `ftrace`, `debugfs`, `ACM`, `PID_NS`/`USER_NS`, `systemd` flags, `DEVTMPFS`/`fbcon`) `[SAFE-RAM]`
 - [ ] **Lab 10.5** — `git bisect` simulation & intentional boot-break decoding (`llvm-addr2line`) `[SAFE-RAM]`
 - [ ] **Lab 10.6** — Compare `4.14` vs mainline `6.x` (`sm7150` / `sweet` delta notes) `[SAFE-RAM]`
+- [ ] **10.C** — *(BSP Career Drill)* `checkpatch.pl --strict` & `Gerrit` patch-review workflow (`Change-Id`, `refs/for/`)
 - **Mastery Checkpoints:**
   - [ ] Compiled working `4.14` `sweet` kernel locally with `ccache` + Clang 12
   - [ ] `uname -a` confirms custom version string on real hardware
@@ -259,6 +295,8 @@
 - [ ] **Lab 11.5** — Read-only MMIO / `dma_alloc_coherent` & `platform_driver` DT probe `[CAUTION]`
 - [ ] **Lab 11.6** — Trigger NULL deref / sleeping-while-atomic / UAF & decode oops from `ramoops` `[SAFE-RAM]`
 - [ ] **Lab 11.7** — Per-CPU (`this_cpu_inc`) vs `atomic64` vs `spin_lock` benchmark in kernel `[SAFE-RAM]`
+- [ ] **Lab 11.8** — Write mini virtual FullMAC Wi-Fi driver (`sweetwifi.ko` via `cfg80211_ops`), `mac80211_hwsim` WPA2 lab & `ath10k` walk `[SAFE-RAM]`
+- [ ] **11.C** — *(BSP Career Drill)* `PCIe` & `MHI` bus overview + coherent vs streaming DMA (`dma_alloc_coherent` vs `dma_map_single`)
 - **Mastery Checkpoints:**
   - [ ] Loaded, used, and cleanly unloaded real `.ko` char device with `read`, `poll`, `ioctl`
   - [ ] Built `/proc` (`seq_file`) & `sysfs` (`kobject`) with zero leaks on `rmmod`
@@ -274,6 +312,7 @@
 - [ ] **Lab 12.4** — Hand-assemble raw eBPF bytecode (`SYS_bpf=280`), pass & break verifier, dump ARM64 JIT `[ADVANCED]` `[SAFE-RAM]`
 - [ ] **Lab 12.5** — Minimal hardware PMU profiler (`mini_perf.c`, `SYS_perf_event_open=241`) `[SAFE-RAM]`
 - [ ] **Lab 12.6** — Hunt intentional AB-BA deadlock with `LOCKDEP` / UAF with `KASAN` `[OPTIONAL]` `[SAFE-RAM]`
+- [ ] **12.C** — *(BSP Career Drill)* `crash`/`vmcore` full RAM-dump analysis & `JTAG`/`Lauterbach Trace32` concepts
 - **Mastery Checkpoints:**
   - [ ] Can trace any process's syscalls & sched events via `/sys/kernel/tracing`
   - [ ] Wrote `kretprobe` measuring kernel function duration in nanoseconds
@@ -288,6 +327,7 @@
 - [ ] **Lab 13.2** — Strict `aarch64` `seccomp-bpf` allowlist sandbox (`sandbox.c`) `[SAFE-RAM]`
 - [ ] **Lab 13.3** — Inspect & decode SELinux policies & `avc: denied` audits (`magiskpolicy`) `[CAUTION]`
 - [ ] **Lab 13.4** — Defensive audit: stack canary, integer overflow, TOCTOU, KASLR/PAN checks `[SAFE-RAM]`
+- [ ] **13.C** — *(BSP Career Drill)* `pKVM` (Android Protected KVM, EL2 Stage-2 isolation) overview
 - **Mastery Checkpoints:**
   - [ ] Built `sweetbox` with isolated PID, UTS, mount, net namespaces & cgroup limits
   - [ ] Wrote strict `aarch64` `seccomp-bpf` allowlist sandbox
@@ -316,6 +356,7 @@
 - [ ] **Capstone D** — "SweetFS": Custom On-Disk Filesystem + Linux Kernel Driver
 - [ ] **Capstone E** — Hardware Appliance Mode (Touch Macro Deck / USB MIDI Synth / Protocol Analyzer)
 - [ ] **Capstone F** — Mainline Linux `6.x` Exploration & Bring-Up on `sweet` (`sm7150`) + upstream patch
+- [ ] **15.C** — *(BSP Career Drill)* Fill in ATS-ready resume bullets with real measured `sweetin` numbers
 
 ### Phase 16 — Real Linux Distros, Multi-Booting & Pocket Server
 > Folder: `school/phase-16-real-linux-distros-multiboot/` · Whiteboard: `BOARD.md`
@@ -409,6 +450,10 @@
 ---
 
 ## Session Log (Newest at Top)
+
+### 2026-12-24 — Session 4 (Planning, Qualcomm BSP Career Drills, WLAN & March Pace Tracker)
+- **What we did:** Researched live **Qualcomm Bangalore** kernel/BSP/firmware/associate JDs. Integrated all **Group 1** BSP additions seamlessly into `SWEET_OS_SYLLABUS.md` (Labs `1.7`, `2.6`, `4.C`, `5.8`, `6.C`, expanded `9.6`, `10.C`, `11.C`, `12.C`, `13.C`, `15.C`), parked **Group 2** as **Appendix H**, and added full **WLAN labs (`Lab 9.7` `802.11`/`nl80211`/`qca_cld3` vs `ath10k` + `Lab 11.8` virtual `sweetwifi.ko` FullMAC driver & `mac80211_hwsim`)** — syllabus now **3,112+ lines**, all 18 dashboard counts verified exact! Built **Target Pace Tracker** (Goal: **2027-03-31**, starting 9-day chhuti **Dec 25–Jan 2**) and added tutor pace check-in rule to `TUTOR.md`.
+- **Next session (Holiday Day 1 — Dec 25):** Finish **Phase 1** (`Lab 1.5 traps.c` + `Lab 1.6 mini_readelf.c` + `Lab 1.7` C drills)!
 
 ### 2026-12-23 — Session 3 (Phase 1 Labs 1.2, 1.3 & 1.4 Done!)
 - **What we did:** Crushed **3 full labs** (`Phase 1: 5/12`)! Ran **`show_stack`** (decoded `AT_PAGESZ=0x1000`, `AT_BASE=0`, **`AT_HWCAP=0x119fff`** matching all 16 `/proc/cpuinfo` bits!). Scaffolded **`minilib.h`** (catching ARM64's **`O_DIRECTORY = 1<<14`** trap vs x86's `1<<16`!), student wrote **`my_cat.c`** (`5.0 KB`) & **`my_ls.c`** (`5.4 KB`), caught & fixed 4 real systems-C bugs (`usize n` turning `-EISDIR` into 18 quintillion, `m_close(0)`, `m_memcpy` overflow, missing `while` loop that dropped `316` files in `/system/bin` -> fixed to **`450 == 450`**!). Wrote **`link.ld`** + **`layout.c`**, matched every address to `/proc/self/maps`, caught `lld` 64 KiB padding (`74 KB`), and proved `.rodata` write protection is enforced by the **MMU hardware (`SIGSEGV`)**!
