@@ -7,20 +7,20 @@
 > **AI Tutor Brief:** [TUTOR.md](TUTOR.md) (includes `BOARD.md` living whiteboard protocol!)
 > **Phase Work & Whiteboards:** `school/<phase-folder>/` (each phase has its own `BOARD.md`!)
 > **Started:** 2026-12-22
-> **Last Updated:** 2026-12-22
+> **Last Updated:** 2026-12-25
 
 ---
 
 ## Live Resume State (Update at the End of Every Session!)
 
 - **Current Phase:** `Phase 1 — Freestanding C, ELF Internals & Raw ARM64 Syscalls`
-- **Next Action:** **Holiday Day 1 (Dec 25):** Finish **Lab 1.5 (`traps.c`)**, **Lab 1.6 (`mini_readelf.c`)**, and **Lab 1.7 (BSP C drills + `elf_summary.py`)** -> aim to wrap Phase 1 (`13/13`)!
+- **Next Action:** **Holiday Day 1 (Dec 25):** Build **Lab 1.7** (BSP C drills + `elf_summary.py`), check off Phase 1 mastery checkpoints -> wrap Phase 1 (`13/13`) & spin out **`sweet-minilib`**!
 - **Active Kernel on Phone:** `4.14.357-openela-dvstrg-kns-g7a173ea96171` (prebuilt LineageOS 23.2 / KernelSU Next)
 - **Custom Kernel Built Yet?:** `No` (planned in Phase 10, target **Feb 9–18**)
-- **Pace Status (Target: Mar 31, 2027):** `ON PACE` — Sprint starts tomorrow (**Dec 25**, 9-day chhuti through Jan 2!)
-- **Total Logged Hours:** `~3.5 hrs` (Sessions 1–3) / `~200 hrs` target
+- **Pace Status (Target: Mar 31, 2027):** `ON PACE` — **Holiday Day 1 (Dec 25)**! (Finish Phase 1 -> jump into Phase 1.5 ARM64 asm!)
+- **Total Logged Hours:** `~5.5 hrs` (Sessions 1–5) / `~200 hrs` target
 - **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (Power works) -> strictly `fastboot boot` only (never flash `boot`/`recovery`), use **touchscreen (`goodix_ts`)** for Phase 8 / Phase 16 `sweetboot` menus!
-- **Last Completed Lab:** **Phase 1, Lab 1.4 (`link.ld` + `layout.c`)** (`5/13` done!)
+- **Last Completed Lab:** **Phase 1, Lab 1.6 (`mini_readelf`, `6,136` B — exact match vs `llvm-readelf` + `/system/bin/ls`!)** (`7/13` done!)
 
 ---
 
@@ -31,7 +31,7 @@
 | Window | Target Phase(s) | Est. Hours | Actual Hours | Completed? | Pace Note |
 |---|---|---|---|---|---|
 | **Dec 22–24** *(pre-sprint)* | Phase 0 + Phase 1 (Labs 1.1–1.4) | ~4 | ~3.5 | `[~]` | Setup + Phase 0 done, Phase 1 `5/13` |
-| **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1.5** (ARM64 asm!) + **Phase 2** (`boot.img`, DTB, `ramoops`) | ~14 | — | `[ ]` | |
+| **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1.5** (ARM64 asm!) + **Phase 2** (`boot.img`, DTB, `ramoops`) | ~14 | ~2 | `[~]` | Phase 1: `7/13` (Labs 1.5 & 1.6 done!) |
 | **Dec 27–28** *(chhuti D3–D4)* | **Phase 3** (Pure-C PID 1 booted on `sweetin`!) | ~10 | — | `[ ]` | Huge milestone! |
 | **Dec 29–31** *(chhuti D5–D7)* | **Phase 4** (USB-C NCM shell, HTTP, `musl`/BusyBox) | ~14 | — | `[ ]` | |
 | **Jan 1–2** *(chhuti D8–D9)* | **Phase 5** (VM/CoW/`pagemap`/caches) *(or Alpine trophy!)* | ~12 | — | `[ ]` | |
@@ -56,7 +56,7 @@
 | Phase | Title | Status | Checkboxes Done |
 |---|---|---|---|
 | **0** | Lab Setup, Safety Architecture & Hardware Reconnaissance | `[x]` Done | 9 / 9 |
-| **1** | Freestanding C, ELF Internals & Raw ARM64 Syscalls | `[~]` In Progress | 5 / 13 |
+| **1** | Freestanding C, ELF Internals & Raw ARM64 Syscalls | `[~]` In Progress | 7 / 13 |
 | **1.5** | ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge) | `[ ]` Not Started | 0 / 7 |
 | **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[ ]` Not Started | 0 / 11 |
 | **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[ ]` Not Started | 0 / 10 |
@@ -145,8 +145,8 @@
 - [x] **Lab 1.2** — Inspect initial kernel-provided stack (`argc`, `argv`, `envp`, `auxv`, `AT_HWCAP`) `[SAFE-RAM]`
 - [x] **Lab 1.3** — Write reusable zero-dependency `minilib.h` + `my_ls` / `my_cat` `[SAFE-RAM]`
 - [x] **Lab 1.4** — Write custom linker script (`link.ld`) & inspect ELF mapping vs `/proc/self/maps` `[SAFE-RAM]`
-- [ ] **Lab 1.5** — Measure `char` signedness & struct packing / alignment traps on ARM64 `[SAFE-RAM]`
-- [ ] **Lab 1.6** — Parse ELF64 headers in C (`mini_readelf`) & match `llvm-readelf` `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweet-minilib]`**
+- [x] **Lab 1.5** — Measure `char` signedness & struct packing / alignment traps on ARM64 `[SAFE-RAM]`
+- [x] **Lab 1.6** — Parse ELF64 headers in C (`mini_readelf`) & match `llvm-readelf` `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweet-minilib]`**
 - [ ] **Lab 1.7** — *(BSP Career Drill)* Embedded C qualifier/pointer/bitwise drills + Python `elf_summary.py` `[SAFE-RAM]`
 - **Mastery Checkpoints:**
   - [ ] Can explain why `_start` exists and what happens if `_start` returns
@@ -481,6 +481,10 @@
 ---
 
 ## Session Log (Newest at Top)
+
+### 2026-12-25 — Session 5 (Holiday Day 1 Morning: Labs 1.5 & 1.6 Done!)
+- **What we did:** Compared `traps_x86` (Arch `x86-64`) vs `traps` (`sweetin` ARM64): `(int)(char)-1` = `-1` vs **`255`**, `struct padded` = **`24` B** (7 B mid + 7 B tail pad) vs `packed_s` = `10` B, unaligned `u64` load returned `0x8877665544332211` on both (little-endian + Kryo 470 unaligned EL0 allowed!). Student wrote zero-libc **`mini_readelf.c`** (`6,136` B binary!), caught & fixed 4 real C bugs (`envp` arg, missing `return`, `&(eh.e_phoff) + i*56` -> `buf + eh.e_phoff + (u64)i * eh.e_phentsize`, `%ul` -> `%lu`), and matched **`llvm-readelf -h -l layout` byte-for-byte** plus decoded `/system/bin/ls` (`e_type=3` `ET_DYN` + `INTERP: /system/bin/linker64`)! Added 100-char line-wrap rule & **"never delete completed lab materials"** rule to `TUTOR.md`; appended 7 Anki cards.
+- **Next (after lunch!):** Complete **Lab 1.7** (`c_drills.c` + Python `elf_summary.py`) + Phase 1 mastery checkpoints -> wrap **Phase 1 (`13/13`)** & spin out **`sweet-minilib`** public repo!
 
 ### 2026-12-24 — Session 4 (Planning, Qualcomm BSP Career Drills, WLAN & March Pace Tracker)
 - **What we did:** Researched live **Qualcomm Bangalore** kernel/BSP/firmware/associate JDs. Integrated all **Group 1** BSP additions seamlessly into `SWEET_OS_SYLLABUS.md` (Labs `1.7`, `2.6`, `4.C`, `5.8`, `6.C`, expanded `9.6`, `10.C`, `11.C`, `12.C`, `13.C`, `15.C`), parked **Group 2** as **Appendix H**, and added full **WLAN labs (`Lab 9.7` `802.11`/`nl80211`/`qca_cld3` vs `ath10k` + `Lab 11.8` virtual `sweetwifi.ko` FullMAC driver & `mac80211_hwsim`)** — syllabus now **3,112+ lines**, all 18 dashboard counts verified exact! Built **Target Pace Tracker** (Goal: **2027-03-31**, starting 9-day chhuti **Dec 25–Jan 2**) and added tutor pace check-in rule to `TUTOR.md`.

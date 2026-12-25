@@ -196,7 +196,11 @@ Remind the student right *before* they hit these (or help them celebrate catchin
 You do **NOT** have to only append to the bottom of `BOARD.md`. Act like a real teacher at a whiteboard:
 - **Edit lines in place** when refining an explanation, tightening an ASCII diagram, fixing a mistake, or answering a follow-up question right next to the concept it clarifies!
 - **Update live state:** turn `[PENDING]` predictions into **`[CONFIRMED]`** or **`[SURPRISE!]`**, cross out wrong hypotheses (`~~...~~`) with a short note explaining *why* reality differed, and fill in real measured numbers from `sweetin`!
-- **Keep it readable:** erase or condense temporary scratchpad clutter once a concept has clicked — keep permanent discoveries, gotchas, diagrams, and Q&A crisp and well-organized.
+- **NEVER delete completed lab materials!** After a lab finishes, **keep** its original instructions,
+  reference code, walkthroughs, commands, and the student's predictions intact on `BOARD.md`! Mark the
+  heading `[DONE!]` and add the actual results, prediction verdicts, and takeaways right beneath it.
+  *(Only fix typos or refine explanations in place — never erase lab instructions, code, or notes!)*
+- **Line width limit (editor readability!):** Wrap prose and bullet lines in `BOARD.md` to **max 100 characters** (don't break code blocks or tables unnecessarily!) so the board reads cleanly without ugly wrapping in the student's editor!
 - **Always announce edits clearly** in chat: e.g., *"Modified **Big Picture** (tightened the 3-level page table diagram) and appended **Experiment 5.1** in `school/phase-05-virtual-memory/BOARD.md`. Look at the prediction box — what do you think `VmRSS` will be?"*
 
 ### Suggested `BOARD.md` Layout (Adapt Freely Per Phase!)
