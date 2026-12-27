@@ -1,7 +1,7 @@
 # Phase 1 — Freestanding C, ELF Internals & Raw ARM64 Syscalls (BOARD)
 
-> **Status:** In Progress · **Current Lab:** Lab 1.7 (Embedded C Drills + `elf_summary.py`) ·
-> **Updated:** 2026-12-25
+> **Status:** DONE (`13/13`)! · **Next Chapter:** Phase 1B (`school/phase-01b-embedded-c-gauntlet/`) ·
+> **Updated:** 2026-12-27
 > **Welcome to Class 1!** Open this board in your editor — everything we learn & build stays right
 > here.
 
@@ -520,7 +520,12 @@ llvm-readelf -h -l layout
 
 ---
 
-## Current Experiment — Lab 1.7 (BSP C Gauntlet + Python `elf_summary.py`) `[SAFE-RAM]`
+## Current Experiment — Lab 1.7 (Python `elf_summary.py`) `[DONE!]`
+
+> **Update (2026-12-26):** The C qualifier, declaration, bitwise, and whiteboard drills below have
+> been promoted into their own dedicated chapter: **`Phase 1B — Embedded C & Bitwise Gauntlet`**
+> (`school/phase-01b-embedded-c-gauntlet/`), so **Lab 1.7** is now just **`elf_summary.py`**!
+> *(Keeping all original Part A notes & the `const` deep dive intact right here for reference!)*
 
 **Big Idea:** Two things Qualcomm/Linux BSP interviews test **constantly**: (1) sharp C pointer,
 qualifier, and bitwise habits, and (2) quick Python scripts to inspect binary artifacts at scale!
@@ -545,15 +550,125 @@ Write short checks & answers for each item (you can compile with `minilib.h` on 
 
 ### Part B — Python Binary Automation (`elf_summary.py`, run on Arch laptop!)
 Write a ~25-line Python script using `struct.unpack_from` + `pathlib` (no `llvm-readelf` shellout!)
-that scans every compiled ARM64 binary in `school/phase-01-freestanding-c-syscalls/` and prints a
-clean table: `file`, `total_bytes`, `e_type`, `e_machine`, `e_entry`, `total_filesz`, `total_memsz`,
-`bss_bytes` (`memsz - filesz`)! *(Hint: `Elf64_Ehdr` format `<16sHHIQQQIHHHHHH`, `Elf64_Phdr`
-format `<IIQQQQQQ` — exact same structs you just parsed in C!)*
+that scans every compiled binary in `school/phase-01-freestanding-c-syscalls/` and prints a clean
+table: `file`, `total_bytes`, `e_type`, `e_machine`, `e_entry`, `total_filesz`, `total_memsz`,
+`bss_bytes` (`memsz - filesz`)!
 
-- **Prediction Box `[PENDING]`:**
+- **Exact `struct.unpack_from` formats (matching Lab 1.6's C structs byte-for-byte!):**
+  - `EHDR_FMT = "<16sHHIQQQIHHHHHH"` (`64` bytes, `<` = little-endian!):
+    `e_ident, e_type, e_machine, e_version, e_entry, e_phoff, e_shoff, e_flags, e_ehsize,`
+    `e_phentsize, e_phnum, e_shentsize, e_shnum, e_shstrndx`
+  - `PHDR_FMT = "<IIQQQQQQ"` (`56` bytes):
+    `p_type, p_flags, p_offset, p_vaddr, p_paddr, p_filesz, p_memsz, p_align`
+- **Quick Python checklist:**
+  1. Loop over `sorted(Path(__file__).parent.glob("*"))`, skipping directories and files smaller
+     than `64` bytes.
+  2. Read raw bytes with `data = path.read_bytes()`, check `data[:4] == b"\x7fELF"` and
+     `data[4] == 2` (ELF64). (Skip non-ELF files like `.c`, `.h`, `.ld`, `.md`, `.py`!)
+  3. Unpack `Elf64_Ehdr` at offset `0`. Check `e_phentsize == 56` and bounds before looping `i` in
+     `range(e_phnum)` at `e_phoff + i * e_phentsize`.
+  4. For every `p_type == 1` (`PT_LOAD`), accumulate `total_filesz += p_filesz` and
+     `total_memsz += p_memsz`. Compute `bss_bytes = total_memsz - total_filesz`.
+  5. Print one aligned row per binary — notice which row has `e_machine = 62` instead of `183`!
+
+- **Prediction Box `[VERIFIED!]`:**
   1. In `elf_summary.py`, which binary in Phase 1 will have the **biggest `bss_bytes`**?
-  2. For `int (*p)[4]` vs `int *p[4]`, what is `sizeof(p)` on 64-bit Linux — and what does `p + 1`
-     add to the address in each case?
+     > *layout has bss*
+     > **NAILED IT!** `layout` = **`4,096` B** of `.bss` (from our 4 KiB uninitialized buffer in
+     > `layout.c`). *Bonus catch:* `traps_x86` ALSO has **`8` B** of `.bss` from `glibc`'s startup
+     > glue — verified live at offset `0x3018` right beside `.comment`!
+  2. When you scan the whole folder, which binary will show **`e_machine = 62`** instead of `183`,
+     and which binary will be the **smallest** total file size?
+     > **`traps_x86`** (`mach=62`, `type=3` PIE, `phnum=15`, `15,992` B — **12.3x larger** than
+     > `hello_raw`!) and **`hello_raw`** (**`1,304` B** smallest!).
+
+**Verified Phase 1 Binary Summary (All 8 Binaries, from `elf_summary.py`!):**
+| Binary | Disk Size | `e_type` | `e_machine` | `e_entry` | `filesz` | `memsz` | `bss` | Mode |
+|---|---:|---:|---:|---|---:|---:|---:|---|
+| `hello_raw` | `1,304` | `2` (`EXEC`) | `183` (`ARM64`) | `0x2101a8` | `493` | `493` | `0` | `STATIC` |
+| `show_stack` | `2,728` | `2` (`EXEC`) | `183` (`ARM64`) | `0x2101e0` | `1,886` | `1,886` | `0` | `STATIC` |
+| `my_cat` | `5,104` | `2` (`EXEC`) | `183` (`ARM64`) | `0x2101c4` | `4,163` | `4,163` | `0` | `STATIC` |
+| `my_ls` | `5,240` | `2` (`EXEC`) | `183` (`ARM64`) | `0x2101c4` | `4,300` | `4,300` | `0` | `STATIC` |
+| `traps` | `5,296` | `2` (`EXEC`) | `183` (`ARM64`) | `0x21029c` | `4,354` | `4,354` | `0` | `STATIC` |
+| `mini_readelf` | `6,136` | `2` (`EXEC`) | `183` (`ARM64`) | `0x2012bc` | `5,195` | `5,195` | `0` | `STATIC` |
+| `layout` | `13,392` | `2` (`EXEC`) | `183` (`ARM64`) | `0x400000` | `4,112` | `8,208` | **`4,096`** | `STATIC` |
+| `traps_x86` | `15,992` | `3` (`DYN`) | `62` (`x86-64`) | `0x1040` | `3,305` | `3,313` | **`8`** | `DYN` |
+
+*(Cool accidental x-ray: leaving `print()` inside the `for i in range(e_phnum):` loop printed the
+live running sum — literally showing `traps_x86` flip `STATIC -> DYN` at `phdr[1]` (`PT_INTERP`)
+and jump to `bss=8` at `phdr[5]` (`PT_LOAD`)!)*
+
+**Deep Dive — How to Read & Test the 3 `const` Pointers (Lab 1.7 Part A.1):**
+
+When you declare a pointer in C, there are actually **two separate boxes in memory**:
+
+```
+  p (sitting at 0x2000)         a (sitting at 0x1000)       b (sitting at 0x1004)
+  +--------------------+        +--------------------+      +--------------------+
+  |  value: 0x1000     | -----> |  value: 1          |      |  value: 2          |
+  +--------------------+        +--------------------+      +--------------------+
+    ^                             ^
+    "p" (the address stored       "*p" (the int sitting at
+     inside the pointer box)       the end of the arrow)
+```
+
+So you can perform **two different writes**:
+1. **`*p = 9;`** — follow the arrow to `0x1000` and overwrite `a` (changes the **target box**; `p`
+   still holds `0x1000`).
+2. **`p = &b;`** — overwrite `p` itself at `0x2000` so it holds `0x1004` instead (changes the
+   **pointer box**; `a` stays untouched at `1`).
+
+`const` locks **whichever box it sits next to**. **Golden rule: read RIGHT TO LEFT**, using `*` as
+the divider between the two boxes!
+
+| Declaration | Read right-to-left | Change `*p` (value)? | Change `p` (address)? |
+|---|---|---|---|
+| `const int *p` | pointer to a `const int` | **NO** (compile error!) | **YES** |
+| `int *const p` | `const` pointer to an `int` | **YES** | **NO** (compile error!) |
+| `const int *const p` | `const` pointer to a `const int` | **NO** (compile error!) | **NO** (compile error!) |
+
+1. **`const int *p = &a;`** *(identical to `int const *p = &a;` — both put `const` LEFT of `*`!)*
+   - Lock is on the **target (`*p`)**, NOT on `p` itself.
+   - `*p = 9;` -> **COMPILE ERROR!** `p = &b;` -> **OK!**
+   - *Real systems use:* read-only string/buffer args like `m_puts_fd(int fd, const char *s)` and
+     `m_memcpy(void *dst, const void *src, usize n)` in `minilib.h`. The function can walk `s++`,
+     but it promises not to overwrite your bytes!
+
+2. **`int *const p = &a;`**
+   - Lock is on the **pointer (`p`)**, right next to `p` on the RIGHT of `*`.
+   - `*p = 9;` -> **OK!** `p = &b;` -> **COMPILE ERROR!** (Must be initialized at declaration!)
+   - *Real driver use:* fixed MMIO register addresses! On `sweetin`, USB `a600000.dwc3` sits at
+     `0x0a60c100`: `volatile u32 *const usb_reg = (volatile u32 *)0x0a60c100;` lets you write
+     control bits (`*usb_reg = ...`) while blocking accidental `usb_reg++` or `usb_reg = ...`!
+
+3. **`const int *const p = &a;`**
+   - Lock is on **BOTH sides of `*`** — neither `*p` nor `p` can change!
+   - *Real driver use:* read-only hardware chip-ID / status registers (often combined with
+     `volatile`: `volatile const u32 *const chip_id = ...;` — hardware may change it behind your
+     back, your code may only read it, and its address never moves!).
+
+- **Interview Trap — Compile-Time `const` vs Hardware MMU `.rodata` (ties back to Lab 1.4!):**
+  - If `int a = 1; const int *p = &a;`, **`a` is still read-write stack memory**! Writing `a = 9;`
+    directly compiles and works fine — `const` on `p` only says *"you can't write `a` **via `p`**."*
+    It is a **compiler guardrail**, NOT read-only RAM.
+  - Only a global/static `const` variable itself (like `const int ro_val = 99;` in Lab 1.4) goes
+    into `.rodata` (`r--p`), where the Snapdragon **MMU hardware** traps writes with **`SIGSEGV`**!
+
+- **How to prove all 4 errors in 5 seconds** (save to `const_test.c`, no phone needed!):
+  ```c
+  void test_const(void) {
+      int a = 1, b = 2;
+      const int *p1 = &a;       *p1 = 9; p1 = &b;  /* 1st errors, 2nd OK */
+      int *const p2 = &a;       *p2 = 9; p2 = &b;  /* 1st OK, 2nd errors */
+      const int *const p3 = &a; *p3 = 9; p3 = &b;  /* BOTH error! */
+  }
+  ```
+  Run:
+  ```bash
+  clang -fsyntax-only -Wall -Wextra school/phase-01-freestanding-c-syscalls/const_test.c
+  ```
+  `-fsyntax-only` runs Clang's parser + type-checker without linking or emitting a binary, so you
+  immediately see all 4 exact errors!
 
 ---
 
@@ -716,6 +831,111 @@ format `<IIQQQQQQ` — exact same structs you just parsed in C!)*
     addresses are positive 39-bit numbers (`< 2^39`), so `-1..-4095` is unambiguously an error!
   - **Preview of Phase 5:** Right after `mmap()`, the file isn't even loaded yet — the CPU pulls
     each 4 KiB page from storage only when your code first touches `buf[i]` (*demand paging*)!
+
+- **Q: What do `EHDR_FMT = "<16sHHIQQQIHHHHHH"` and `PHDR_FMT = "<IIQQQQQQ"` mean in Python?**
+  **A:** They are **byte-for-byte blueprints** telling Python's `struct.unpack_from()` how to slice
+  raw file bytes into integers — the exact Python equivalent of `m_memcpy(&eh, buf, sizeof(eh))` in
+  Lab 1.6!
+
+  1. **The leading `<` (most important symbol!):**
+     - Means **two things** at once: (a) **little-endian** byte order (`0x11 0x22` -> `0x2211`, just
+       like Lab 1.5!), AND (b) **standard exact sizes with ZERO hidden padding bytes**!
+     - *Subtle trap:* If you forget `<`, Python switches to *native C struct alignment* and can
+       silently insert padding bytes between fields just like `struct padded` did in Lab 1.5!
+     - *(Phase 2 preview: DTB files are **big-endian**, so in Phase 2 we'll swap `<` for `>` to
+       unpack magic `0xd00dfeed`!)*
+
+  2. **The format letters (lowercase = signed, UPPERCASE = unsigned!):**
+     | Code | Bytes | C Equivalent | Meaning |
+     |---|---|---|---|
+     | `16s` | `16` | `u8[16]` | Raw 16-byte `bytes` slice (`e_ident`) |
+     | `B` | `1` | `u8` | Unsigned 8-bit integer |
+     | `H` | `2` | `u16` | Unsigned 16-bit integer (*halfword*) |
+     | `I` | `4` | `u32` | Unsigned 32-bit integer |
+     | `Q` | `8` | `u64` | Unsigned 64-bit integer (*quadword*) |
+
+  3. **`EHDR_FMT = "<16sHHIQQQIHHHHHH"` -> exact 64 bytes (`Elf64_Ehdr`):**
+     ```
+     Byte  0..15 : 16s  e_ident[16]  (magic \x7fELF, class=2, endian=1)
+     Byte 16..17 : H    e_type       (2 = ET_EXEC, 3 = ET_DYN)
+     Byte 18..19 : H    e_machine    (183 = ARM64, 62 = x86-64)
+     Byte 20..23 : I    e_version
+     Byte 24..31 : Q    e_entry      (_start virtual address)
+     Byte 32..39 : Q    e_phoff      (offset to Elf64_Phdr table)
+     Byte 40..47 : Q    e_shoff      (offset to section table)
+     Byte 48..51 : I    e_flags
+     Byte 52..53 : H    e_ehsize     (64)
+     Byte 54..55 : H    e_phentsize  (56)
+     Byte 56..57 : H    e_phnum
+     Byte 58..59 : H    e_shentsize  (64)
+     Byte 60..61 : H    e_shnum
+     Byte 62..63 : H    e_shstrndx
+     -------------------------------------------------------------------
+     Total       : 16 + 2 + 2 + 4 + 8 + 8 + 8 + 4 + 2*6 = 64 bytes!
+     ```
+
+  4. **`PHDR_FMT = "<IIQQQQQQ"` -> exact 56 bytes (`Elf64_Phdr`):**
+     ```
+     Byte  0..3  : I  p_type    (1 = PT_LOAD, 3 = PT_INTERP)
+     Byte  4..7  : I  p_flags   (4=R, 2=W, 1=X)
+     Byte  8..15 : Q  p_offset  (offset in file)
+     Byte 16..23 : Q  p_vaddr   (virtual address in RAM)
+     Byte 24..31 : Q  p_paddr   (physical address, unused by Linux EL0)
+     Byte 32..39 : Q  p_filesz  (bytes on disk)
+     Byte 40..47 : Q  p_memsz   (bytes in RAM; > filesz => .bss!)
+     Byte 48..55 : Q  p_align   (alignment, e.g., 4096)
+     -------------------------------------------------------------------
+     Total       : 4 + 4 + 8*6 = 56 bytes!
+     ```
+     *(Tip: verify anytime in Python with `struct.calcsize(EHDR_FMT)` -> `64` and
+     `struct.calcsize(PHDR_FMT)` -> `56`!)*
+
+- **Q: What segments (`p_type`) can an ELF64 binary carry? (Verified from `/usr/include/elf.h`!)**
+  **A:** Every `Elf64_Phdr` entry has a `p_type` telling Linux or the dynamic linker what that
+  region is for (remember: **sections** like `.text` are for linkers/debuggers; **segments** are
+  what actually get loaded at runtime!):
+
+  | `p_type` | Value | Who Reads It? | Plain-English Job |
+  |---|---|---|---|
+  | `PT_LOAD` | `1` | Kernel | Map file bytes into RAM with `R/W/X` (`p_memsz > p_filesz` => `.bss`) |
+  | `PT_DYNAMIC` | `2` | `ld-linux` / `linker64` | Lists needed `.so` libs (`libc.so`), `GOT`/`PLT`, init/fini tables |
+  | `PT_INTERP` | `3` | Kernel | Path to dynamic linker (`/lib64/ld-linux-x86-64.so.2`, `linker64`) |
+  | `PT_NOTE` | `4` | Tools / loader | Metadata tags (BuildID hash, Linux ABI version, CPU feature notes) |
+  | `PT_PHDR` | `6` | `ld-linux` / `libc` | Where the Program Header table itself sits in virtual memory |
+  | `PT_TLS` | `7` | `ld-linux` / `libc` | Template for per-thread variables (`_Thread_local` / `errno`!) |
+  | `PT_GNU_EH_FRAME` | `0x6474e550` | Unwinder / C++ | Fast lookup table for stack traces & C++ exceptions |
+  | `PT_GNU_STACK` | `0x6474e551` | Kernel | Stack permissions (`RW` = **non-executable stack**, NX exploit defense!) |
+  | `PT_GNU_RELRO` | `0x6474e552` | `ld-linux` | Marks `.got`/`.dynamic` **read-only after startup** (stops GOT hijack!) |
+  | `PT_GNU_PROPERTY` | `0x6474e553` | Kernel / `ld-linux` | Modern CPU security flags (Intel CET / ARM64 BTI & PAC!) |
+  | `PT_GNU_SFRAME` | `0x6474e554` | Profiler / unwinder | Compact stack-unwinding table (seen on newer Arch Linux binaries!) |
+
+  *Notice your own binaries:* `layout` has just **4** (`3x PT_LOAD` + `GNU_STACK`), `hello_raw` has
+  **5** (`PHDR`, `2x LOAD`, `GNU_STACK`, `NOTE`), and `traps_x86` has **15** (adds `INTERP`,
+  `DYNAMIC`, `GNU_RELRO`, `EH_FRAME`, `SFRAME`, `PROPERTY`, extra `NOTE`s — AND `0x250-0x248 = 8` B
+  of `.bss` from glibc's startup glue!).
+
+- **Q: What sections live inside an ELF64 binary (and how do they differ from segments)?**
+  **A:** **Sections** are for linkers, debuggers (`gdb`), and humans (`objdump`). The **Linux
+  kernel ignores section headers when running an ELF** — it only reads **segments** (`Elf64_Phdr`),
+  each of which bundles 1+ sections sharing the same `R/W/X` permissions!
+  *(Notice `[26] .bss` in `traps_x86` is `NOBITS` at offset `0x3018`, size `0x8` — and `[27]
+  .comment` starts at the EXACT same offset `0x3018`! Zero bytes on disk!)*
+
+  | Group | Section | Purpose |
+  |---|---|---|
+  | **Code** | `.text` | Your compiled CPU instructions (`AX` = alloc + execute) |
+  | **Code (startup/exit)** | `.init`, `.fini`, `.init_array`, `.fini_array` | Run constructors before `main()` and destructors after |
+  | **Read-only data** | `.rodata` | String literals & global `const` data (`A` = alloc, read-only) |
+  | **Writable data** | `.data` | Initialized globals (`int g = 7;`) stored on disk (`WA`) |
+  | **Zero data** | `.bss` | Uninitialized/zero globals (`NOBITS` — **0 bytes on disk!**) |
+  | **Dynamic linking** | `.interp`, `.dynamic`, `.dynsym`, `.dynstr`, `.gnu.hash`, `.gnu.version*` | Dynamic linker path, needed `.so` libs & exported/imported symbols |
+  | **Relocations & stubs** | `.rela.dyn`, `.rela.plt`, `.got`, `.got.plt`, `.plt` | Address patch lists + lookup table + jump stubs for shared libs |
+  | **Unwinding & notes** | `.eh_frame`, `.eh_frame_hdr`, `.sframe`, `.note.*` | Stack unwinding, BuildID hash, ABI tag, BTI/PAC/CET properties |
+  | **Debug/symbol metadata** | `.symtab`, `.strtab`, `.shstrtab`, `.comment` | Not loaded into RAM (no `A` flag!); `strip` removes `.symtab`/`.strtab`! |
+
+  *Your binaries live:* `hello_raw` has just **8** sections total (`.note.gnu.build-id`, `.rodata`,
+  `.text`, `.comment`, `.symtab`, `.shstrtab`, `.strtab` + dummy `[0] NULL`); `traps_x86` has
+  **31**!
 
 ## Key Takeaways (Updated as Phase 1 Progresses)
 - Linux jumps to `_start`, NOT `main()`.

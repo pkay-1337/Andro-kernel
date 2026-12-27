@@ -13,14 +13,14 @@
 
 ## Live Resume State (Update at the End of Every Session!)
 
-- **Current Phase:** `Phase 1 — Freestanding C, ELF Internals & Raw ARM64 Syscalls`
-- **Next Action:** **Holiday Day 1 (Dec 25):** Build **Lab 1.7** (BSP C drills + `elf_summary.py`), check off Phase 1 mastery checkpoints -> wrap Phase 1 (`13/13`) & spin out **`sweet-minilib`**!
+- **Current Phase:** `Phase 1B — Embedded C & Bitwise Gauntlet`
+- **Next Action:** Start **Phase 1B** (`school/phase-01b-embedded-c-gauntlet/BOARD.md` -> **Lab 1B.1**: `const`, `static`, `extern`, `-O2` `volatile` disassembly!) + spin out public repo **`sweet-minilib`** whenever ready!
 - **Active Kernel on Phone:** `4.14.357-openela-dvstrg-kns-g7a173ea96171` (prebuilt LineageOS 23.2 / KernelSU Next)
 - **Custom Kernel Built Yet?:** `No` (planned in Phase 10, target **Feb 9–18**)
-- **Pace Status (Target: Mar 31, 2027):** `ON PACE` — **Holiday Day 1 (Dec 25)**! (Finish Phase 1 -> jump into Phase 1.5 ARM64 asm!)
-- **Total Logged Hours:** `~5.5 hrs` (Sessions 1–5) / `~200 hrs` target
+- **Pace Status (Target: Mar 31, 2027):** `SLIGHTLY BEHIND` (`~2 days`, **Phase 1 DONE `13/13`!** — 6 chhuti days left!)
+- **Total Logged Hours:** `~6.5 hrs` (Sessions 1–6) / `~200 hrs` target
 - **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (Power works) -> strictly `fastboot boot` only (never flash `boot`/`recovery`), use **touchscreen (`goodix_ts`)** for Phase 8 / Phase 16 `sweetboot` menus!
-- **Last Completed Lab:** **Phase 1, Lab 1.6 (`mini_readelf`, `6,136` B — exact match vs `llvm-readelf` + `/system/bin/ls`!)** (`7/13` done!)
+- **Last Completed Lab:** **Phase 1 COMPLETE (`13/13`) — Lab 1.7 (`elf_summary.py`)!** `[PORTFOLIO-REPO: sweet-minilib]` ready to spin out!
 
 ---
 
@@ -31,7 +31,7 @@
 | Window | Target Phase(s) | Est. Hours | Actual Hours | Completed? | Pace Note |
 |---|---|---|---|---|---|
 | **Dec 22–24** *(pre-sprint)* | Phase 0 + Phase 1 (Labs 1.1–1.4) | ~4 | ~3.5 | `[~]` | Setup + Phase 0 done, Phase 1 `5/13` |
-| **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1.5** (ARM64 asm!) + **Phase 2** (`boot.img`, DTB, `ramoops`) | ~14 | ~2 | `[~]` | Phase 1: `7/13` (Labs 1.5 & 1.6 done!) |
+| **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1B** (`bitops.h`, C gauntlet) + **Phase 1.5** (ARM64 asm!) + **Phase 2** | ~16 | ~3 | `[~]` | **Phase 1 DONE (`13/13`) on Dec 27!** Ready for Phase 1B! |
 | **Dec 27–28** *(chhuti D3–D4)* | **Phase 3** (Pure-C PID 1 booted on `sweetin`!) | ~10 | — | `[ ]` | Huge milestone! |
 | **Dec 29–31** *(chhuti D5–D7)* | **Phase 4** (USB-C NCM shell, HTTP, `musl`/BusyBox) | ~14 | — | `[ ]` | |
 | **Jan 1–2** *(chhuti D8–D9)* | **Phase 5** (VM/CoW/`pagemap`/caches) *(or Alpine trophy!)* | ~12 | — | `[ ]` | |
@@ -56,7 +56,8 @@
 | Phase | Title | Status | Checkboxes Done |
 |---|---|---|---|
 | **0** | Lab Setup, Safety Architecture & Hardware Reconnaissance | `[x]` Done | 9 / 9 |
-| **1** | Freestanding C, ELF Internals & Raw ARM64 Syscalls | `[~]` In Progress | 7 / 13 |
+| **1** | Freestanding C, ELF Internals & Raw ARM64 Syscalls | `[x]` Done | 13 / 13 |
+| **1B** | Embedded C & Bitwise Gauntlet (Systems & Driver Prep) | `[ ]` Not Started | 0 / 9 |
 | **1.5** | ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge) | `[ ]` Not Started | 0 / 7 |
 | **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[ ]` Not Started | 0 / 11 |
 | **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[ ]` Not Started | 0 / 10 |
@@ -147,13 +148,26 @@
 - [x] **Lab 1.4** — Write custom linker script (`link.ld`) & inspect ELF mapping vs `/proc/self/maps` `[SAFE-RAM]`
 - [x] **Lab 1.5** — Measure `char` signedness & struct packing / alignment traps on ARM64 `[SAFE-RAM]`
 - [x] **Lab 1.6** — Parse ELF64 headers in C (`mini_readelf`) & match `llvm-readelf` `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweet-minilib]`**
-- [ ] **Lab 1.7** — *(BSP Career Drill)* Embedded C qualifier/pointer/bitwise drills + Python `elf_summary.py` `[SAFE-RAM]`
+- [x] **Lab 1.7** — *(BSP Career Drill)* Python ELF automation (`elf_summary.py`) `[SAFE-RAM]` *(C drills moved to **Phase 1B**!)*
 - **Mastery Checkpoints:**
-  - [ ] Can explain why `_start` exists and what happens if `_start` returns
-  - [ ] Can write any ARM64 Linux syscall from scratch using `svc #0`
-  - [ ] Reusable, warning-free `minilib.h` tested on real `sweetin` hardware
-  - [ ] Can read `llvm-objdump -d` and `llvm-readelf -h -l` comfortably
-  - [ ] Understand why `volatile` doesn't sync threads & why `char` is unsigned on ARM64
+  - [x] Can explain why `_start` exists and what happens if `_start` returns
+  - [x] Can write any ARM64 Linux syscall from scratch using `svc #0`
+  - [x] Reusable, warning-free `minilib.h` tested on real `sweetin` hardware
+  - [x] Can read `llvm-objdump -d` and `llvm-readelf -h -l` comfortably
+  - [x] Understand why `volatile` doesn't sync threads & why `char` is unsigned on ARM64 *(deep `-O2` asm proof next in Lab 1B.1!)*
+
+### Phase 1B — Embedded C & Bitwise Gauntlet (Systems & Driver Interview Prep)
+> Folder: `school/phase-01b-embedded-c-gauntlet/` · Whiteboard: `BOARD.md` · Flashcards: `anki/c_tricky_cards.tsv`
+- [ ] **1B.B** — Beyond Your Phone: translation units & linkage (`nm` symbols), strict aliasing, signed-overflow UB, `restrict` & compiler barriers
+- [ ] **Lab 1B.1** — Qualifiers & linkage under `llvm-nm` / `llvm-objdump` (`const`, `static`, `extern`, `-O2` `volatile` poll loop) `[SAFE-RAM]`
+- [ ] **Lab 1B.2** — Tricky declarations (`int (*p)[4]` vs `int *p[4]`) + Linux `file_operations`-style function-pointer dispatch table `[SAFE-RAM]`
+- [ ] **Lab 1B.3** — Reusable `bitops.h` (`BIT`, `FIELD_GET/SET`, `IS_POW2`, `ALIGN_UP/DOWN`, `~(4096u - 1u)` bug, `bswap32/64`, C bitfield trap) `[SAFE-RAM]`
+- [ ] **Lab 1B.4** — Zero-`libc` whiteboard trio (overlapping `memmove`, endianness probe, pointer-only `strlen`/`strcmp`) + `container_of` `[SAFE-RAM]`
+- **Mastery Checkpoints:**
+  - [ ] Can explain `const`, `static`, `extern`, `volatile` with exact `llvm-nm` / `llvm-objdump` proof (and why `volatile` != thread sync)
+  - [ ] Can read `int (*p)[4]`, `int *p[4]`, and function-pointer tables fluently without guessing
+  - [ ] Reusable `bitops.h` free of the `~(4096u - 1u)` 64-bit truncation bug, with `bswap32`/`64` verified
+  - [ ] Wrote overlapping `memmove`, endianness probe, pointer-only `strlen`/`strcmp`, and `container_of` cleanly with zero `libc`
 
 ### Phase 1.5 — ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge)
 > Folder: `school/phase-01.5-arm64-asm/` · Whiteboard: `BOARD.md`
@@ -481,6 +495,10 @@
 ---
 
 ## Session Log (Newest at Top)
+
+### 2026-12-27 — Session 6 (Holiday Day 3: Phase 1 COMPLETE `13/13` + Phase 1B Created!)
+- **What we did:** Created dedicated **`Phase 1B — Embedded C & Bitwise Gauntlet`** chapter across `SWEET_OS_SYLLABUS.md`, `PROGRESS.md`, `TUTOR.md`, and `school/phase-01b-embedded-c-gauntlet/`. Expanded `const` pointer deep dive (`const int *p` / `int *const p` / `const int *const p`), switched tutor style permanently to **verbose in BOTH chat and `BOARD.md`**, verified & documented all ELF64 segments (`PT_*`, `PT_GNU_*` from `/usr/include/elf.h`) and sections (`.bss` `NOBITS` == `.comment` offset `0x3018` proof!). Student wrote **`elf_summary.py`** (`struct.unpack_from`), scanned all 8 binaries (`hello_raw` **`1,304` B** smallest, `layout` **`bss=4,096`**, `traps_x86` `mach=62`, `type=3` PIE, `DYN`, `bss=8`, **`15,992` B**!). **Phase 1 (`13/13`) COMPLETE — `sweet-minilib` unlocked!** Appended 6 Anki cards (`41` total).
+- **Next:** Optional 1-line `elf_summary.py` unindent polish + spin out public **`sweet-minilib`** repo, then open **`school/phase-01b-embedded-c-gauntlet/BOARD.md`** and run **Lab 1B.1** (`static`/`extern` under `llvm-nm` + `-O2` `volatile` disassembly!).
 
 ### 2026-12-25 — Session 5 (Holiday Day 1 Morning: Labs 1.5 & 1.6 Done!)
 - **What we did:** Compared `traps_x86` (Arch `x86-64`) vs `traps` (`sweetin` ARM64): `(int)(char)-1` = `-1` vs **`255`**, `struct padded` = **`24` B** (7 B mid + 7 B tail pad) vs `packed_s` = `10` B, unaligned `u64` load returned `0x8877665544332211` on both (little-endian + Kryo 470 unaligned EL0 allowed!). Student wrote zero-libc **`mini_readelf.c`** (`6,136` B binary!), caught & fixed 4 real C bugs (`envp` arg, missing `return`, `&(eh.e_phoff) + i*56` -> `buf + eh.e_phoff + (u64)i * eh.e_phentsize`, `%ul` -> `%lu`), and matched **`llvm-readelf -h -l layout` byte-for-byte** plus decoded `/system/bin/ls` (`e_type=3` `ET_DYN` + `INTERP: /system/bin/linker64`)! Added 100-char line-wrap rule & **"never delete completed lab materials"** rule to `TUTOR.md`; appended 7 Anki cards.

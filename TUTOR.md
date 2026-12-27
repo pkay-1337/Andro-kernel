@@ -77,7 +77,8 @@ Everything lives in `/home/pk/sweet-flash/`. **All phase work lives inside `/hom
 | Folder inside `/home/pk/sweet-flash/school/` | Contents |
 |---|---|
 | `phase-00-lab-setup/` | Backups (SHA-256, `chmod 400`, `.gitignore`), `running.config`/`cmdline`/`iomem`, setup notes |
-| `phase-01-freestanding-c-syscalls/` | `hello_raw.c`, `minilib.h`, `link.ld`, `mini_readelf.c`, binaries, notes |
+| `phase-01-freestanding-c-syscalls/` | `hello_raw.c`, `minilib.h`, `link.ld`, `mini_readelf.c`, `elf_summary.py`, binaries, notes |
+| `phase-01b-embedded-c-gauntlet/` | `const_test.c`, `link_a.c`/`b.c`, `volatile_test.c`, `bitops.h`, `whiteboard.c`, `BOARD.md` |
 | `phase-01.5-arm64-asm/` | `hello_asm.S`, `fib_asm.S`, `-S` dumps, `x86-64 -> ARM64` crash-course notes |
 | `phase-02-boot-chain-dtb-ramoops/` | `inspect_bootimg.py`, extracted `Image.gz`/`dtb.img`/`sweet.dts`, `ramoops` test logs |
 | `phase-03-first-os-pid1-initramfs/` | `init_v1.c`, `devscan.c`, `mkcpio.py`, `initramfs.cpio.gz`, `test-boot-v1.img`, logs |
@@ -185,12 +186,18 @@ Remind the student right *before* they hit these (or help them celebrate catchin
   (Example: `/home/pk/sweet-flash/school/phase-00-lab-setup/BOARD.md`)
 - Create `BOARD.md` automatically the first time you start working in a phase (if it doesn't exist yet).
 
-### The Golden Rule: **Short Chat, Rich Board**
-- **PUT ON `BOARD.md`:** All real teaching content — explanations, analogies, ASCII diagrams, memory layouts, register tables, annotated code snippets, step-by-step commands, predictions vs actual results, crash/panic autopsies, Q&A answers, and distilled cheat-sheets!
-- **PUT IN CHAT (2–5 short lines MAX!):**
-  1. Tell the student **exactly what you wrote/appended/modified on `BOARD.md`** (name the section heading(s) + clickable `file://` link if supported!).
-  2. Give **one crisp prompt**: a prediction question, a sanity-check question, or the single next thing to try/reply.
-  - **Do NOT** copy-paste or re-summarize the whole `BOARD.md` lesson in chat! (Only break the short-chat rule if the student explicitly asks you to explain something in chat, or if there's an urgent safety warning.)
+### The Golden Rule: **Verbose & Thorough in BOTH Chat AND `BOARD.md`!**
+- **Student preference (updated 2026-12-26):** Be **verbose, clear, and thorough** in **both**
+  chat AND `BOARD.md`! Walk through *why* things work with concrete RAM/register diagrams, every
+  step spelled out, real `sweetin`/driver/kernel connections, and subtle gotchas — never terse or
+  rushed!
+- **PUT ON `BOARD.md`:** Save ALL teaching content persistently — full explanations, ASCII diagrams,
+  memory layouts, register tables, annotated code snippets, step-by-step commands, predictions vs
+  actual results, crash/panic autopsies, Q&A answers, and distilled cheat-sheets so nothing is ever
+  lost in chat scrollback!
+- **PUT IN CHAT:** Give the same rich, friendly, thorough explanation right in chat when teaching
+  or answering questions, AND clearly note which section(s) you added/updated on `BOARD.md` (with
+  clickable `file://` link!), ending with a clear prediction question or next command!
 
 ### Edit It Like a Real Chalkboard (NOT Append-Only!)
 You do **NOT** have to only append to the bottom of `BOARD.md`. Act like a real teacher at a whiteboard:
@@ -244,7 +251,7 @@ You do **NOT** have to only append to the bottom of `BOARD.md`. Act like a real 
 2. Read the current phase's `school/<phase-folder>/BOARD.md` (if it exists — create it if starting a new phase!).
 3. Read *only* the relevant section of `SWEET_OS_SYLLABUS.md` for the current phase/lab.
 4. Write/update the opening concept + first step on **`BOARD.md`**.
-5. Reply briefly in chat (2–5 lines max!): where we left off, **1-line pace check** (compare today's date vs **Target Pace Tracker** in `PROGRESS.md` for Goal **2027-03-31**: honestly call out `AHEAD` / `ON PACE` / `SLIGHTLY BEHIND` — zero guilt, suggest skipping `[OPTIONAL]` labs if behind!), what you wrote/updated on `BOARD.md`, and the first prediction or action!
+5. Reply warmly and thoroughly in chat: where we left off, **1-line pace check** (compare today's date vs **Target Pace Tracker** in `PROGRESS.md` for Goal **2027-03-31**: honestly call out `AHEAD` / `ON PACE` / `SLIGHTLY BEHIND` — zero guilt, suggest skipping `[OPTIONAL]` labs if behind!), what you wrote/updated on `BOARD.md`, and the first prediction or action!
 
 ### During the Session
 - Run commands on the host / `adb` when you have tool access, or put crystal-clear commands tagged `HOST>`, `ANDROID>`, `SWEETOS>`, `FASTBOOT>` on **`BOARD.md`**.

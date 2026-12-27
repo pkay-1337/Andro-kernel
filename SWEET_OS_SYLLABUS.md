@@ -474,12 +474,9 @@ HOST> clang -target aarch64-linux-elf \
 - Compare your C output byte-for-byte with `llvm-readelf -h -l hello_raw`.
 - **Bonus Kernel Reading:** Browse `fs/binfmt_elf.c` (`load_elf_binary`) in Linux `4.14` online to see how the real kernel does the exact same parsing!
 
-#### Lab 1.7 — Embedded C Interview Gauntlet & Python ELF Automation *(BSP Career Drill)* `[SAFE-RAM]`
-- **C qualifiers & pointers drill (tested verbatim in Qualcomm/embedded interviews!):**
-  - Read aloud & test: `const int *p` vs `int *const p` vs `const int *const p`, `static` (file scope vs function lifetime), `extern`, `volatile` (MMIO register polling — *not* thread sync!), `int (*p)[4]` (pointer to array) vs `int *p[4]` (array of pointers).
-  - Bitwise toolkit in C: set bit, clear bit, toggle bit, test bit, extract bitfield `(val >> shift) & mask`, power-of-2 check `(x && !(x & (x - 1)))`, **endianness swap** (`bswap32`/`bswap64`), and why C **bitfields** have compiler-dependent layout (never use them for wire/MMIO registers — use shifts + masks!).
-  - Classic write-on-whiteboard test: write **safe `memmove`**, **endianness detector**, and **pointer-only `strlen`/`strcmp`** with zero `libc`.
-- **Python automation:** Write a 25-line `elf_summary.py` (`struct.unpack_from`) scanning all compiled binaries in `school/phase-01-freestanding-c-syscalls/` and printing a neat table of `e_machine`, `e_entry`, total bytes, and `.text`/`.rodata`/`.data`/`.bss` sizes!
+#### Lab 1.7 — Python ELF Automation (`elf_summary.py`) `[SAFE-RAM]`
+- Write a ~25-line Python script using `struct.unpack_from` + `pathlib` (no `llvm-readelf` shellout!) scanning every compiled ARM64 binary in `school/phase-01-freestanding-c-syscalls/` and printing a clean table of `file`, `total_bytes`, `e_type`, `e_machine`, `e_entry`, `total_filesz`, `total_memsz`, and `bss_bytes` (`memsz - filesz`).
+- *(Note: The embedded C qualifiers, tricky declarations, bitwise toolkit, and zero-`libc` whiteboard drills originally listed here were promoted into their own focused chapter: **Phase 1B** right below!)*
 
 ### 1.4 Mastery Checkpoints
 - [ ] You can explain why `_start` exists and what happens if `_start` returns.
@@ -487,6 +484,81 @@ HOST> clang -target aarch64-linux-elf \
 - [ ] You have a reusable, warning-free `minilib.h` tested on real `sweetin` hardware.
 - [ ] You can read `llvm-objdump -d` and `llvm-readelf -h -l` output comfortably.
 - [ ] You understand why `volatile` does not synchronize threads and why `char` is unsigned on ARM64.
+
+---
+
+## Phase 1B — Embedded C & Bitwise Gauntlet (Systems & Driver Interview Prep)
+
+- **Difficulty:** `[INTERMEDIATE]` *(high-signal systems/BSP C — zero fluff!)*
+- **Estimated Time:** 1–2 sessions (2–3 hours)
+- **Folder:** `school/phase-01b-embedded-c-gauntlet/`
+- **Goal:** Lock in every sharp C qualifier, linkage rule, declaration pattern, function-pointer dispatch table, bitwise mask idiom, and zero-`libc` whiteboard routine tested verbatim in Qualcomm/Linux BSP interviews — **with real compiler/disassembly proof** on every concept, producing a reusable `bitops.h` header you'll carry into Phases 2–14!
+- **Flashcard Companion:** Pair each lab with matching cards in `anki/c_tricky_cards.tsv` (`197` cards).
+
+### 1B.1 Core Theory (The Mental Models That Kill C Bugs)
+
+#### 1. Qualifiers, Storage Duration & Linkage
+| Keyword / Location | Visibility (Linkage) | Lifetime (Storage) | Section in ELF | Real Kernel / Driver Use |
+|---|---|---|---|---|
+| `const int *p` | normal | normal | depends on var | Read-only buffer/string args (`m_puts_fd`) |
+| `int *const p` | normal | normal | depends on var | Fixed MMIO register address (`a600000.dwc3`) |
+| `const int *const p` | normal | normal | depends on var | Fixed read-only chip-ID / status register |
+| `static` (file scope) | **internal** (this `.c` file only!) | entire program | `.text`/`.data`/`.bss` | Private driver helpers (stops symbol collisions!) |
+| `static` (inside fn) | block only | **entire program** (NOT stack!) | `.data` or `.bss` | Persistent counter/state without global pollution |
+| `extern` | **external** (defined in another `.o`!) | entire program | undefined (`U`) until link | Sharing globals/APIs across C translation units |
+| `volatile` | normal | normal | normal | Forces compiler to emit **real load/store every time** |
+
+> **Golden Warning (`volatile` != Thread Safety!):** `volatile` stops the **compiler** from caching a variable in a register or deleting a repeated read/write (essential for MMIO hardware registers that change outside the CPU's control). It does **NOT** make read-modify-write (`(*reg)++`) atomic, and it does **NOT** stop the **ARM64 CPU** from reordering memory operations across cores! Real multicore sync uses `ldar`/`stlr`, `dmb ish`, and C11 atomics (built & broken live in **Phase 6**!).
+
+#### 2. Reading Any C Declaration Without Panic (Right-to-Left + Precedence!)
+- `()` and `[]` bind **tighter** than `*`!
+- **`int *p[4]`:** `p` binds to `[4]` first -> *"array of 4 pointers to `int`"* (`sizeof(p) = 32` B on 64-bit, `p + 1` adds `8` B).
+- **`int (*p)[4]`:** parentheses force `*` first -> *"pointer to an array of 4 `int`s"* (`sizeof(p) = 8` B on 64-bit, `p + 1` adds **`16` B**!).
+- **Function pointer (Linux `file_operations` pattern!):** `int (*read)(void *buf, usize len);` -> pointer to a function taking `(void *, usize)` and returning `int`. In Phase 11, *every* Linux char driver registers a `struct file_operations` full of these!
+
+#### 3. Bit Manipulation & Register-Mask Discipline
+- **Why C bitfields (`struct { unsigned a:3; unsigned b:5; };`) are banned for wire/MMIO structs:** The C standard leaves bit ordering (MSB-first vs LSB-first), cross-byte packing, padding, and read-access width **implementation-defined**! Always use fixed-width integers (`u32`/`u64`) + explicit **shifts and masks**!
+- **64-bit mask width trap (verified live on Clang!):** Never write `addr &= ~(4096u - 1u);` on a 64-bit address — `4096u - 1u` is **32-bit `unsigned int`** (`0x00000FFF`), so `~` yields **`0xFFFFF000`** (zero-extended to `0x00000000FFFFF000`!), **silently wiping the top 32 bits!** Always use `~(4096ULL - 1ULL)` or `~((u64)align - 1ULL)`.
+- **Endianness swap:** Byte-swapping turns big-endian network/DTB headers (remember **Phase 2 DTB is big-endian `0xd00dfeed`!**) into little-endian host integers.
+
+### 1B.B Beyond Your Phone — Universal C & ABI Rules
+- **Translation units, linkage & symbol visibility:** How `.c -> .o -> ELF` works identically across GCC/Clang/MSVC on x86-64, ARM64, and RISC-V (`llvm-nm` / `nm` symbol letters: `T`/`t`, `D`/`d`, `B`/`b`, `U`, `R`/`r`!).
+- **Strict aliasing & Undefined Behavior:** Why casting arbitrary byte buffers to typed struct pointers can break under `-O2` (use `memcpy()` — Clang lowers it to one `ldr`/`str`!).
+- **Integer promotion & signed-overflow UB:** Why `u8` arithmetic promotes to signed `int` (and why `i32` overflow lets optimizers delete safety checks, unlike wraparound `u32`!).
+- **`restrict` & compiler barriers:** Previewing `restrict` (no aliasing promise for auto-vectorization) and `__asm__ volatile("" ::: "memory")` (compiler-only barrier, distinct from CPU `dmb`).
+
+### 1B.3 Hands-On Labs
+
+#### Lab 1B.1 — Qualifiers & Linkage Under `llvm-nm` & `llvm-objdump` `[SAFE-RAM]`
+- **Part A (`const_test.c`):** Verify all 3 `const` pointer combinations with `clang -fsyntax-only` AND verify that modifying a non-`const` stack variable `a = 9;` directly still compiles (compile-time guardrail vs Lab 1.4's hardware `.rodata` MMU `SIGSEGV`!).
+- **Part B (`link_a.c` + `link_b.c`):** Write a 2-file test comparing global vs `static` file-scope functions/variables, `extern`, and a function-local `static int hits = 0;` counter. Compile to `.o` files, inspect with `llvm-nm` (`T` vs `t`, `D` vs `d`, `U`), and prove the function-local `static` lives in `.data`/`.bss` (NOT on the stack — print its address next to a local stack variable!).
+- **Part C (`volatile_test.c`):** Write `void wait_flag(int *p) { while (*p == 0) {} }` vs `volatile int *p`. Compile with `-O2` and compare **`llvm-objdump -d`**! Watch Clang turn the non-`volatile` version into a single load + forever spin (ignoring future RAM updates!) while `volatile` re-loads every loop iteration.
+
+#### Lab 1B.2 — Tricky Declarations & Function-Pointer Dispatch Table `[SAFE-RAM]`
+- Test `int (*p)[4]` vs `int *p[4]` live: print `sizeof(p)`, `sizeof(*p)`, and `(usize)(p + 1) - (usize)p` on 64-bit Linux!
+- Practice reading 3 real kernel-style declarations right-to-left (`void (*signal(int, void (*)(int)))(int)` included!).
+- Build a tiny **driver-style `struct sweet_ops` dispatch table** (`read`, `write`, `ioctl` function pointers) with 2 backends (`null_ops` and `echo_ops`) — exact pattern of Linux's `struct file_operations` in Phase 11!
+
+#### Lab 1B.3 — Reusable Bitwise & Register-Mask Toolkit (`bitops.h`) `[SAFE-RAM]`
+- Build `/home/pk/sweet-flash/school/phase-01b-embedded-c-gauntlet/bitops.h` (reused in **Phases 2, 4, 5, 11**!):
+  - `BIT(k)`, `SET_BIT(x, k)`, `CLR_BIT(x, k)`, `TOG_BIT(x, k)`, `TEST_BIT(x, k)`
+  - `FIELD_GET(val, shift, width)` and `FIELD_SET(val, shift, width, newval)` (clear-then-OR!)
+  - `IS_POW2(x)` (`(x) && !((x) & ((x) - 1))`)
+  - `ALIGN_DOWN(x, a)` and `ALIGN_UP(x, a)` — **break it on purpose first** with `~(4096u - 1u)` on `0x123456789abcULL`, watch the upper 32 bits vanish, then fix with `ULL`!
+  - `bswap32` / `bswap64` (tested on `0xdeadbeef` / `0x123456789abcdef0ULL` and compare against Clang's `__builtin_bswap32`!).
+- Print `sizeof` and bit placement of a C bitfield struct vs explicit shifts/masks and document why MMIO/wire protocols forbid bitfields.
+
+#### Lab 1B.4 — Zero-`libc` Whiteboard Trio + `container_of` (`whiteboard.c`) `[SAFE-RAM]`
+- **Safe `m_memmove_wb`:** Break a naive forward copy first when `dst > src` on `"ABCDEFGH"` (watch it smear `"AAA..."`!), then fix it by copying backward when `dst > src`.
+- **Runtime endianness detector:** `u32 x = 1; *(u8 *)&x` (and compare against Lab 1.5's `0x8877665544332211` test!).
+- **Pointer-only `p_strlen` & `p_strcmp`:** Zero `[]` indexing, casting to `const u8 *` inside `p_strcmp` (test with `0x7f` vs `0x80` to catch the signed-`char` bug on x86-64!).
+- **Linux kernel legend — `container_of(ptr, type, member)`:** Write it from Lab 1.5's `OFFSETOF`, embed a `struct list_node` inside a `struct task`, recover the outer `struct task *` from a pointer to `.node`, and verify exact pointer equality!
+
+### 1B.4 Mastery Checkpoints
+- [ ] Can explain `const`, `static`, `extern`, `volatile` with exact `llvm-nm` / `llvm-objdump` proof (and why `volatile` != thread sync).
+- [ ] Can read `int (*p)[4]`, `int *p[4]`, and function-pointer tables fluently without guessing.
+- [ ] Have a tested `bitops.h` (including `ALIGN_DOWN` free of the `~(4096u - 1u)` truncation bug and `bswap32`/`64`).
+- [ ] Wrote overlapping `memmove`, endianness probe, pointer-only `strlen`/`strcmp`, and `container_of` cleanly with zero `libc`.
 
 ---
 
