@@ -14,7 +14,7 @@
 ## Live Resume State (Update at the End of Every Session!)
 
 - **Current Phase:** `Phase 1B — Embedded C & Bitwise Gauntlet`
-- **Next Action:** Start **Phase 1B** (`school/phase-01b-embedded-c-gauntlet/BOARD.md` -> **Lab 1B.1**: `const`, `static`, `extern`, `-O2` `volatile` disassembly!) + spin out public repo **`sweet-minilib`** whenever ready!
+- **Next Action:** Start **Phase 1B** (`school/phase-01b-embedded-c-gauntlet/BOARD.md` -> **Lab 1B.1**: `static`/`extern` under `llvm-nm` + `-O2` `volatile` poll loop disassembly!).
 - **Active Kernel on Phone:** `4.14.357-openela-dvstrg-kns-g7a173ea96171` (prebuilt LineageOS 23.2 / KernelSU Next)
 - **Custom Kernel Built Yet?:** `No` (planned in Phase 10, target **Feb 9–18**)
 - **Pace Status (Target: Mar 31, 2027):** `SLIGHTLY BEHIND` (`~2 days`, **Phase 1 DONE `13/13`!** — 6 chhuti days left!)
@@ -84,7 +84,7 @@
 
 | Standalone GitHub Repo | Trigger Lab(s) | Status | What to Show on LinkedIn |
 |---|---|---|---|
-| **`sweet-minilib`** | End of **Phase 1** (`1.3–1.7`) | `[ ]` | *"Built a zero-`libc` ARM64 syscall library + `my_cat`/`my_ls`/`mini_readelf` (1.3 KB static binary, 76 B of code!) running on Snapdragon 732G."* |
+| **`minilib`** (`sweet-minilib`) | End of **Phase 1** (`1.3–1.7`) | `[x]` **LIVE!** (`github.com/pkay-1337/minilib`) | *"Built a zero-`libc` ARM64 syscall library + `my_cat`/`my_ls`/`mini_readelf` (1.3 KB static binary, 76 B of code!) running on Snapdragon 732G."* |
 | **`sweetos`** *(FLAGSHIP)* | **Phases 2–4**, upgrade in **8 & 16** | `[ ]` | **Video!** Boot pure-C PID 1 on a phone (zero Android!) -> USB-C `nc 10.0.0.1 1337` -> live browser dashboard -> 120 Hz OLED console & `sweetboot`! |
 | **`sweetalloc`** | **Phase 5**, Lab 5.5 | `[ ]` | Diagram of coalescing + slab `malloc()` backed only by `mmap()`, with redzones, double-free check & benchmark vs `musl`! |
 | **`arm64-silicon-bench`** | **Phases 5–6** (`5.4`, `6.1–6.7`) | `[ ]` | **Plot/chart!** Real Kryo 470 Silver vs Gold L1/L2/L3/DRAM latency cliffs + catching real ARM64 memory reordering (`ldar`/`stlr`) live! |
