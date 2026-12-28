@@ -13,14 +13,14 @@
 
 ## Live Resume State (Update at the End of Every Session!)
 
-- **Current Phase:** `Phase 1B — Embedded C & Bitwise Gauntlet`
-- **Next Action:** Finish **Phase 1B, Lab 1B.4 (`whiteboard.c` — overlapping `memmove`, endianness, ptr `strlen`/`strcmp`, `container_of`!)** + 4 mastery checkpoints -> wrap Phase 1B & jump straight into **Phase 1.5 (ARM64 asm)!**
+- **Current Phase:** `Phase 1.5 — ARM64 Assembly Crash Course (x86-64 -> AArch64 Bridge)`
+- **Next Action:** Start **Phase 1.5** (`school/phase-01.5-arm64-asm/BOARD.md` -> **Lab 1.5A**: pure ARM64 assembly `hello_asm.S` with zero C on `sweetin`!) -> then **Phase 2 (`boot.img` & DTB)!**
 - **Active Kernel on Phone:** `4.14.357-openela-dvstrg-kns-g7a173ea96171` (prebuilt LineageOS 23.2 / KernelSU Next)
 - **Custom Kernel Built Yet?:** `No` (planned in Phase 10, target **Feb 9–18**)
-- **Pace Status (Target: Mar 31, 2027):** `SLIGHTLY BEHIND` (`~2 days`, **Phase 1 DONE `13/13`, `minilib` LIVE, Phase 1B `3/9`** — 6 chhuti days left!)
-- **Total Logged Hours:** `~8.5 hrs` (Sessions 1–6) / `~200 hrs` target
+- **Pace Status (Target: Mar 31, 2027):** `SLIGHTLY BEHIND` (`~1.5 days`, **Phase 1 + Phase 1B DONE + `minilib` LIVE!** — 5 full chhuti days left!)
+- **Total Logged Hours:** `~9.5 hrs` (Sessions 1–7) / `~200 hrs` target
 - **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (Power works) -> strictly `fastboot boot` only (never flash `boot`/`recovery`), use **touchscreen (`goodix_ts`)** for Phase 8 / Phase 16 `sweetboot` menus!
-- **Last Completed Lab:** **Phase 1B, Lab 1B.3 (`bitops.h` — caught `0x0000000056789000` bug, `bswap32/64` exact, `0x1234555a` bitfield!)** (`3/9` done!)
+- **Last Completed Lab:** **Phase 1B COMPLETE (`9/9`) — Lab 1B.4 (`whiteboard.c` + `container_of`, 3/3 perfect sweep!)**
 
 ---
 
@@ -31,7 +31,7 @@
 | Window | Target Phase(s) | Est. Hours | Actual Hours | Completed? | Pace Note |
 |---|---|---|---|---|---|
 | **Dec 22–24** *(pre-sprint)* | Phase 0 + Phase 1 (Labs 1.1–1.4) | ~4 | ~3.5 | `[~]` | Setup + Phase 0 done, Phase 1 `5/13` |
-| **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1B** (`bitops.h`, C gauntlet) + **Phase 1.5** (ARM64 asm!) + **Phase 2** | ~16 | ~5 | `[~]` | **Phase 1 DONE (`13/13`) + `minilib` LIVE + Phase 1B `3/9` on Dec 27!** |
+| **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1B** (`bitops.h`, C gauntlet) + **Phase 1.5** (ARM64 asm!) + **Phase 2** | ~16 | ~6 | `[~]` | **Phase 1 + 1B DONE + `minilib` LIVE!** Next: Phase 1.5 & 2 today (Dec 28)! |
 | **Dec 27–28** *(chhuti D3–D4)* | **Phase 3** (Pure-C PID 1 booted on `sweetin`!) | ~10 | — | `[ ]` | Huge milestone! |
 | **Dec 29–31** *(chhuti D5–D7)* | **Phase 4** (USB-C NCM shell, HTTP, `musl`/BusyBox) | ~14 | — | `[ ]` | |
 | **Jan 1–2** *(chhuti D8–D9)* | **Phase 5** (VM/CoW/`pagemap`/caches) *(or Alpine trophy!)* | ~12 | — | `[ ]` | |
@@ -57,7 +57,7 @@
 |---|---|---|---|
 | **0** | Lab Setup, Safety Architecture & Hardware Reconnaissance | `[x]` Done | 9 / 9 |
 | **1** | Freestanding C, ELF Internals & Raw ARM64 Syscalls | `[x]` Done | 13 / 13 |
-| **1B** | Embedded C & Bitwise Gauntlet (Systems & Driver Prep) | `[~]` In Progress | 3 / 9 |
+| **1B** | Embedded C & Bitwise Gauntlet (Systems & Driver Prep) | `[x]` Done | 9 / 9 |
 | **1.5** | ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge) | `[ ]` Not Started | 0 / 7 |
 | **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[ ]` Not Started | 0 / 11 |
 | **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[ ]` Not Started | 0 / 10 |
@@ -158,16 +158,16 @@
 
 ### Phase 1B — Embedded C & Bitwise Gauntlet (Systems & Driver Interview Prep)
 > Folder: `school/phase-01b-embedded-c-gauntlet/` · Whiteboard: `BOARD.md` · Flashcards: `anki/c_tricky_cards.tsv`
-- [ ] **1B.B** — Beyond Your Phone: translation units & linkage (`nm` symbols), strict aliasing, signed-overflow UB, `restrict` & compiler barriers
+- [x] **1B.B** — Beyond Your Phone: translation units & linkage (`nm` symbols), strict aliasing, signed-overflow UB, `restrict` & compiler barriers
 - [x] **Lab 1B.1** — Qualifiers & linkage under `llvm-nm` / `llvm-objdump` (`const`, `static`, `extern`, `-O2` `volatile` poll loop) `[SAFE-RAM]`
 - [x] **Lab 1B.2** — Tricky declarations (`int (*p)[4]` vs `int *p[4]`) + Linux `file_operations`-style function-pointer dispatch table `[SAFE-RAM]`
 - [x] **Lab 1B.3** — Reusable `bitops.h` (`BIT`, `FIELD_GET/SET`, `IS_POW2`, `ALIGN_UP/DOWN`, `~(4096u - 1u)` bug, `bswap32/64`, C bitfield trap) `[SAFE-RAM]`
-- [ ] **Lab 1B.4** — Zero-`libc` whiteboard trio (overlapping `memmove`, endianness probe, pointer-only `strlen`/`strcmp`) + `container_of` `[SAFE-RAM]`
+- [x] **Lab 1B.4** — Zero-`libc` whiteboard trio (overlapping `memmove`, endianness probe, pointer-only `strlen`/`strcmp`) + `container_of` `[SAFE-RAM]`
 - **Mastery Checkpoints:**
-  - [ ] Can explain `const`, `static`, `extern`, `volatile` with exact `llvm-nm` / `llvm-objdump` proof (and why `volatile` != thread sync)
-  - [ ] Can read `int (*p)[4]`, `int *p[4]`, and function-pointer tables fluently without guessing
-  - [ ] Reusable `bitops.h` free of the `~(4096u - 1u)` 64-bit truncation bug, with `bswap32`/`64` verified
-  - [ ] Wrote overlapping `memmove`, endianness probe, pointer-only `strlen`/`strcmp`, and `container_of` cleanly with zero `libc`
+  - [x] Can explain `const`, `static`, `extern`, `volatile` with exact `llvm-nm` / `llvm-objdump` proof (and why `volatile` != thread sync)
+  - [x] Can read `int (*p)[4]`, `int *p[4]`, and function-pointer tables fluently without guessing
+  - [x] Reusable `bitops.h` free of the `~(4096u - 1u)` 64-bit truncation bug, with `bswap32`/`64` verified
+  - [x] Wrote overlapping `memmove`, endianness probe, pointer-only `strlen`/`strcmp`, and `container_of` cleanly with zero `libc`
 
 ### Phase 1.5 — ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge)
 > Folder: `school/phase-01.5-arm64-asm/` · Whiteboard: `BOARD.md`
@@ -495,6 +495,10 @@
 ---
 
 ## Session Log (Newest at Top)
+
+### 2026-12-28 — Session 7 (Holiday Day 4 Morning: Phase 1B COMPLETE `9/9`!)
+- **What we did:** Woke up early (9:15 AM!) and crushed **Lab 1B.4 (`whiteboard.c`)** with a **3/3 prediction sweep** (`"ABABABGH"`, signed vs unsigned `p_strcmp(0x7f, 0x80)` = `-1` vs `+255`, why forgetting `(char *)` subtracts `sizeof(node)*8`!). Cleared up **UB** (`-O2` optimizer contract + `-fsanitize=undefined`), why `*(uint8_t *)&x` detects endianness legally, `MY_OFFSETOF` inside-out + `__builtin_offsetof`, and `while (*p && *p == *q)`! Wrapped **Phase 1B (`9/9`)**, appended 6 Anki cards (`55` total).
+- **Next:** Launch **Phase 1.5 — ARM64 Assembly Crash Course** (`hello_asm.S`, `fib_asm.S` + break `x30`, `-S` / `head.S`!).
 
 ### 2026-12-27 — Session 6 (Holiday Day 3: Phase 1 DONE, `minilib` LIVE, Phase 1B `3/9`!)
 - **What we did:** Created **`Phase 1B — Embedded C & Bitwise Gauntlet`** chapter, finished **Phase 1 (`13/13`)** (`elf_summary.py` across all 8 binaries: `hello_raw` `1,304` B, `layout` `bss=4,096`, `traps_x86` `mach=62` `bss=8` `DYN`), polished & shipped standalone public repo **`github.com/pkay-1337/minilib`** (5 commits preserving real original dates, zero warnings, MIT license, privacy-clean, human-verbose README!). Then crushed **Phase 1B Labs 1B.1–1B.3 (`3/9`)**: `-O0` vs `-O2` `static` constant-folding (`#0x64` = `99+1`), `wait_plain -> ret` (`mustprogress`) vs 3-insn `wait_volatile` loop, LLVM IR overview, 3-Step Inside-Out Rule (nailed `signal()` word-for-word!), arrays-vs-pointers decay, `struct sweet_ops` driver vtable, stacked-binary **`bitops.h`** (caught `0x0000000056789000` bug, `bswap32/64` -> `rev`/`bswapl`, C bitfield `0x1234555a`!). Locked 4-step teaching order (**context -> walkthrough -> prediction -> code**) into `TUTOR.md`; appended 14 Anki cards total today (`49` cards!).

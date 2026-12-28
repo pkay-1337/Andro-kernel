@@ -1,7 +1,7 @@
 # Phase 1B — Embedded C & Bitwise Gauntlet (BOARD)
 
-> **Status:** In Progress · **Current Lab:** Lab 1B.4 (Whiteboard Trio + `container_of`!) ·
-> **Updated:** 2026-12-27
+> **Status:** DONE (`9/9`)! · **Next Chapter:** Phase 1.5 (`school/phase-01.5-arm64-asm/`) ·
+> **Updated:** 2026-12-28
 > **Flashcard Companion:** `anki/c_tricky_cards.tsv` (`197` cards!)
 
 ---
@@ -562,7 +562,7 @@ bitfield sizeof=4  raw=0x1234555a  (compare to shifts!)
 
 ---
 
-## Current Experiment — Lab 1B.4 (Whiteboard Trio + `container_of`!) `[SAFE-RAM]`
+## Lab 1B.4 — Whiteboard Trio + `container_of`! `[DONE!]`
 
 ### (a) Real-World Problem & Context FIRST (Why Every Kernel Engineer Knows These 4!)
 1. **Overlapping `memmove`:** Suppose you delete `"H"` from `"HELLO"` inside a text buffer, or shift
@@ -614,13 +614,26 @@ bitfield sizeof=4  raw=0x1234555a  (compare to shifts!)
    ```
    *(Cast `ptr` to `char *` first so subtraction counts in **1-byte steps**, NOT `sizeof(node)`!)*
 
-### (c) Prediction Box `[PENDING]`
+### (c) Prediction Box `[3/3 PERFECT SWEEP!!]`
 1. On `"ABCDEFGH"`, if we run the **broken forward copy** with `src = buf`, `dst = buf + 2`,
    `n = 4`, what exact string will be in `buf` afterward?
+   > *"ABABABGH"* — **EXACT!**
 2. On your Arch laptop (`x86-64`), what will `p_strcmp("\x7f", "\x80")` return **with** `unsigned
    char` cast vs **without** it (signed `char`)?
+   > *negative with cast and positive without it* — **EXACT!** (`-1` vs `+255`!)
 3. If `struct task` starts at `0x1000` and `node` sits at `offset = 8`, why would `(node - 8)`
    (forgetting the `(char *)` cast!) give the **wrong** address?
+   > *node-8 will subtract sizeof(node)*8* — **EXACT!** (`16 * 8 = 128` B instead of `8` B!)
+
+**Verified Output (`whiteboard`, zero warnings!):**
+```text
+naive_fwd_copy = "ABABABGH"
+safe_memmove   = "ABABCDGH"
+endianness     = little-endian
+p_strlen("sweet")      = 5
+p_strcmp(0x7f, 0x80)   = -1 (negative means 0x7f < 0x80!)
+&t=0x7ffc928928f0  nptr=0x7ffc928928f8  off=8  recovered=0x7ffc928928f0  pid=42  name=sweetos
+```
 
 ### (d) Code & Run — `whiteboard.c` (Arch laptop!)
 ```c
@@ -809,6 +822,29 @@ clang -O2 -Wall -Wextra whiteboard.c -o whiteboard && ./whiteboard
     little-endian ARM64/x86-64 treats `0xd0` as the little end -> gives `0xedfe0dd0`! Calling
     `bswap32(0xedfe0dd0)` restores **`0xd00dfeed`**!
 
+- **Q: What does `UB` (Undefined Behavior) actually mean in C?**
+  **A:** It means the C standard **stops guaranteeing anything at all** — no warning required, no
+  predictable crash, no "sensible" value. **Worse:** optimizing compilers like Clang (`-O2`) assume
+  *"UB NEVER happens in valid programs,"* so if your code triggers UB, Clang is legally allowed to
+  **delete entire `if` checks, loops, or lines**! (Classic *"works at `-O0`, explodes at `-O2`"*!)
+  - **Examples you've ALREADY seen:**
+    - **Lab 1B.1 (`wait_plain`):** Non-`volatile` infinite loop -> UB -> Clang turned it into `ret`!
+    - **Lab 1B.3 (`1 << 31`):** Shifting into signed 32-bit sign bit (use `1ULL`!) or shifting `>=`
+      bit width!
+    - **Lab 1B.3 (`*(uint32_t *)&bf`):** Strict aliasing violation -> use `memcpy`!
+    - **Lab 1B.4 (`memcpy` overlap):** `memcpy` assumes no overlap -> use `memmove`!
+    - **Signed overflow:** `if (x + 1 < x)` on `int` -> Clang deletes the check! Use unsigned!
+  - **Quick safety net on Arch:** compile tests with **`clang -fsanitize=undefined`** to catch UB
+    live with exact `file.c:line` reports!
+
+- **Q: In the endianness detector (`uint32_t x = 1; *(uint8_t *)&x`), shouldn't both CPUs give `1`?**
+  **A:** If you read all 4 bytes (`x`), **yes**, both give `1`! The trick is that `*(uint8_t *)&x`
+  reads **ONLY the single byte at the lowest address (`&x` = `0x100`)**, ignoring `0x101..0x103`:
+  - Little-endian: `[ 01 | 00 | 00 | 00 ]` -> box `0x100` holds **`1`**!
+  - Big-endian:    `[ 00 | 00 | 00 | 01 ]` -> box `0x100` holds **`0`** (`01` is at `0x103`!)
+  - *(Bonus UB tie-in: inspecting raw bytes through `unsigned char *` / `uint8_t *` is **explicitly
+    legal** under C's strict-aliasing rules — unlike casting to `uint32_t *`!)*
+
 ## Key Takeaways (Updated as Phase 1B Progresses)
 - **Linkage (`llvm-nm`):** Uppercase (`T`/`D`/`B`) = global; lowercase (`t`/`d`/`b`) = file-private
   (`static`); `U` = undefined `extern` placeholder waiting for the linker.
@@ -821,3 +857,9 @@ clang -O2 -Wall -Wextra whiteboard.c -o whiteboard && ./whiteboard
   = 16`); use the **3-Step Inside-Out Rule** (start at name -> right -> left!).
 - **64-bit masks & bitfields:** Always use `ULL` (`~(4096ULL - 1ULL)` — never `~(4096u - 1u)`!);
   ban C bitfield structs for MMIO/wire protocols (compiler-defined order & access width!).
+- **Whiteboard & kernel idioms:** `memmove` copies backward when `dst > src`; `p_strcmp` casts to
+  `const unsigned char *` and checks `*p && *p == *q`; `*(uint8_t *)&x` detects endianness legally;
+  `container_of` casts `ptr` to `char *` and subtracts `offsetof(T, member)`.
+- **1B.B quick note (`restrict` & compiler barrier):** `restrict` promises two pointers never
+  overlap so `-O2` can optimize/vectorize harder; `__asm__ volatile("" ::: "memory")` stops Clang
+  from reordering reads/stores across that line (zero CPU instructions — *still* NOT `dmb ish`!).
