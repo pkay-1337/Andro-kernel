@@ -13,14 +13,14 @@
 
 ## Live Resume State (Update at the End of Every Session!)
 
-- **Current Phase:** `Phase 1.5 — ARM64 Assembly Crash Course (x86-64 -> AArch64 Bridge)`
-- **Next Action:** Start **Phase 1.5** (`school/phase-01.5-arm64-asm/BOARD.md` -> **Lab 1.5A**: pure ARM64 assembly `hello_asm.S` with zero C on `sweetin`!) -> then **Phase 2 (`boot.img` & DTB)!**
+- **Current Phase:** `Phase 2 — Boot Chain Forensics, boot.img v2, Device Trees & ramoops`
+- **Next Action:** Open **Phase 2** (`school/phase-02-boot-chain-dtb-ramoops/BOARD.md` -> **Lab 2.1**: write Python `inspect_bootimg.py` to crack open your real `boot.img` v2 & extract `Image.gz`, `ramdisk`, `dtb.img`!)
 - **Active Kernel on Phone:** `4.14.357-openela-dvstrg-kns-g7a173ea96171` (prebuilt LineageOS 23.2 / KernelSU Next)
 - **Custom Kernel Built Yet?:** `No` (planned in Phase 10, target **Feb 9–18**)
-- **Pace Status (Target: Mar 31, 2027):** `SLIGHTLY BEHIND` (`~1.5 days`, **Phase 1 + Phase 1B DONE + `minilib` LIVE!** — 5 full chhuti days left!)
-- **Total Logged Hours:** `~9.5 hrs` (Sessions 1–7) / `~200 hrs` target
+- **Pace Status (Target: Mar 31, 2027):** `SLIGHTLY BEHIND` (`~1 day`, **Phases 0, 1, 1B & 1.5 ALL DONE + `minilib` LIVE!** — 5 full chhuti days left!)
+- **Total Logged Hours:** `~11.5 hrs` (Sessions 1–8) / `~200 hrs` target
 - **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (Power works) -> strictly `fastboot boot` only (never flash `boot`/`recovery`), use **touchscreen (`goodix_ts`)** for Phase 8 / Phase 16 `sweetboot` menus!
-- **Last Completed Lab:** **Phase 1B COMPLETE (`9/9`) — Lab 1B.4 (`whiteboard.c` + `container_of`, 3/3 perfect sweep!)**
+- **Last Completed Lab:** **Phase 1.5 COMPLETE (`7/7`) — Lab 1.5C (`my_ls_O0.s` vs `O2.s`, `svc` 3->17, `lsl #12`, `VBAR_EL1`!)**
 
 ---
 
@@ -31,7 +31,7 @@
 | Window | Target Phase(s) | Est. Hours | Actual Hours | Completed? | Pace Note |
 |---|---|---|---|---|---|
 | **Dec 22–24** *(pre-sprint)* | Phase 0 + Phase 1 (Labs 1.1–1.4) | ~4 | ~3.5 | `[~]` | Setup + Phase 0 done, Phase 1 `5/13` |
-| **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1B** (`bitops.h`, C gauntlet) + **Phase 1.5** (ARM64 asm!) + **Phase 2** | ~16 | ~6 | `[~]` | **Phase 1 + 1B DONE + `minilib` LIVE!** Next: Phase 1.5 & 2 today (Dec 28)! |
+| **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1B** (`bitops.h`, C gauntlet) + **Phase 1.5** (ARM64 asm!) + **Phase 2** | ~16 | ~8 | `[~]` | **Phases 1, 1B & 1.5 ALL DONE + `minilib` LIVE!** Starting Phase 2 today (Dec 28)! |
 | **Dec 27–28** *(chhuti D3–D4)* | **Phase 3** (Pure-C PID 1 booted on `sweetin`!) | ~10 | — | `[ ]` | Huge milestone! |
 | **Dec 29–31** *(chhuti D5–D7)* | **Phase 4** (USB-C NCM shell, HTTP, `musl`/BusyBox) | ~14 | — | `[ ]` | |
 | **Jan 1–2** *(chhuti D8–D9)* | **Phase 5** (VM/CoW/`pagemap`/caches) *(or Alpine trophy!)* | ~12 | — | `[ ]` | |
@@ -58,7 +58,7 @@
 | **0** | Lab Setup, Safety Architecture & Hardware Reconnaissance | `[x]` Done | 9 / 9 |
 | **1** | Freestanding C, ELF Internals & Raw ARM64 Syscalls | `[x]` Done | 13 / 13 |
 | **1B** | Embedded C & Bitwise Gauntlet (Systems & Driver Prep) | `[x]` Done | 9 / 9 |
-| **1.5** | ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge) | `[ ]` Not Started | 0 / 7 |
+| **1.5** | ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge) | `[x]` Done | 7 / 7 |
 | **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[ ]` Not Started | 0 / 11 |
 | **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[ ]` Not Started | 0 / 10 |
 | **4** | USB-C Gadget Engineering (`configfs`, NCM, FunctionFS, HID, Storage) | `[ ]` Not Started | 0 / 14 |
@@ -171,14 +171,14 @@
 
 ### Phase 1.5 — ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge)
 > Folder: `school/phase-01.5-arm64-asm/` · Whiteboard: `BOARD.md`
-- [ ] **Lab 1.5A** — Pure ARM64 assembly `hello_asm.S` (zero C, `adrp`/`add`, `svc #0`) `[SAFE-RAM]`
-- [ ] **Lab 1.5B** — Loop (`1..10 = 55`) + recursive `fact(5) = 120` + break `x30` on purpose (`fib_asm.S`) `[SAFE-RAM]`
-- [ ] **Lab 1.5C** — Read Clang `-S` (`-O0` vs `-O2`) + spot `mrs`/`msr`/`eret`/`.align 11` in `head.S`/`entry.S` `[SAFE-RAM]`
+- [x] **Lab 1.5A** — Pure ARM64 assembly `hello_asm.S` (zero C, `adrp`/`add`, `svc #0`) `[SAFE-RAM]`
+- [x] **Lab 1.5B** — Loop (`1..10 = 55`) + recursive `fact(5) = 120` + break `x30` on purpose (`fib_asm.S`) `[SAFE-RAM]`
+- [x] **Lab 1.5C** — Read Clang `-S` (`-O0` vs `-O2`) + spot `mrs`/`msr`/`eret`/`.align 11` in `head.S`/`entry.S` `[SAFE-RAM]`
 - **Mastery Checkpoints:**
-  - [ ] Can translate basic `x86-64` snippets (`mov`, `lea`, `push`/`pop`, `call`/`ret`, `cmp`/`je`, `syscall`) to ARM64
-  - [ ] Wrote, assembled & ran zero-C `.S` programs on `sweetin`
-  - [ ] Broke `x30` on purpose & understand leaf vs non-leaf functions
-  - [ ] Read `stp x29, x30`, `adrp`/`add`, `cbz`/`tbnz`, `mrs`/`msr` fluently in `llvm-objdump -d`
+  - [x] Can translate basic `x86-64` snippets (`mov`, `lea`, `push`/`pop`, `call`/`ret`, `cmp`/`je`, `syscall`) to ARM64
+  - [x] Wrote, assembled & ran zero-C `.S` programs on `sweetin`
+  - [x] Broke `x30` on purpose & understand leaf vs non-leaf functions
+  - [x] Read `stp x29, x30`, `adrp`/`add`, `cbz`/`tbnz`, `mrs`/`msr` fluently in `llvm-objdump -d`
 
 ### Phase 2 — Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops`
 > Folder: `school/phase-02-boot-chain-dtb-ramoops/` · Whiteboard: `BOARD.md`
@@ -495,6 +495,10 @@
 ---
 
 ## Session Log (Newest at Top)
+
+### 2026-12-28 — Session 8 (Holiday Day 4 Midday: Phase 1.5 COMPLETE `7/7`!)
+- **What we did:** Crushed **ALL of Phase 1.5 (`7/7`)**! Built zero-C **`hello_asm`** (**`1,224` B**, `36` B `.text`, `exit=7` — beat Clang's `hello_raw` by >2x and caught `lld` relaxing `adrp`+`add` -> `nop`+`adr`!). Wrote **`fib_asm.S`** from blank skeleton (`sum10` leaf `55` + recursive `fact(5)` `120` = **`exit=175`**, LIFO `ldp` pops, organically hit & fixed missing `ldp` `x30` loop + `fact(10)` `0x375F00` -> `exit=0` 8-bit wrap!). Compared **`my_ls_O0.s` vs `my_ls_O2.s`** (caught `sub sp, sp, #1, lsl #12`, `svc` `3` -> `17` inlining, `stp -96`, `__stack_chk_guard`!), nailed `2048/16/4 = 32` insns per `VBAR_EL1` vector slot, and cleared `SIGILL` vs `SIGKILL`! Appended 6 Anki cards (`61` total).
+- **Next:** Launch **Phase 2 (`boot.img` v2, Device Tree `dtb.img`/`dtbo.img`, live `ramoops`)** — cracking open the real Snapdragon bootloader payload!
 
 ### 2026-12-28 — Session 7 (Holiday Day 4 Morning: Phase 1B COMPLETE `9/9`!)
 - **What we did:** Woke up early (9:15 AM!) and crushed **Lab 1B.4 (`whiteboard.c`)** with a **3/3 prediction sweep** (`"ABABABGH"`, signed vs unsigned `p_strcmp(0x7f, 0x80)` = `-1` vs `+255`, why forgetting `(char *)` subtracts `sizeof(node)*8`!). Cleared up **UB** (`-O2` optimizer contract + `-fsanitize=undefined`), why `*(uint8_t *)&x` detects endianness legally, `MY_OFFSETOF` inside-out + `__builtin_offsetof`, and `while (*p && *p == *q)`! Wrapped **Phase 1B (`9/9`)**, appended 6 Anki cards (`55` total).
