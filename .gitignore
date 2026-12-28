@@ -45,3 +45,6 @@ __pycache__/
 
 # Standalone spun-out portfolio repos (pushed to separate GitHub repos)
 portfolio/
+
+# Extracted large boot.img payloads (Lab 2.1+)
+school/phase-02-boot-chain-dtb-ramoops/ref/

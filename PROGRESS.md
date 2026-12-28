@@ -13,29 +13,29 @@
 
 ## Live Resume State (Update at the End of Every Session!)
 
-- **Current Phase:** `Phase 2 — Boot Chain Forensics, boot.img v2, Device Trees & ramoops`
-- **Next Action:** Open **Phase 2** (`school/phase-02-boot-chain-dtb-ramoops/BOARD.md` -> **Lab 2.1**: write Python `inspect_bootimg.py` to crack open your real `boot.img` v2 & extract `Image.gz`, `ramdisk`, `dtb.img`!)
+- **Current Phase:** `Phase 3 — Building Your First Custom OS: Pure-C PID 1 & initramfs`
+- **Next Action:** Open **Phase 3** (`school/phase-03-first-os-pid1-initramfs/BOARD.md` -> **Lab 3.1**: build `mkcpio.py` + `init_v1.c` + `test-boot-v1.img`!) -> **FIRST `fastboot boot` into SweetOS PID 1!**
 - **Active Kernel on Phone:** `4.14.357-openela-dvstrg-kns-g7a173ea96171` (prebuilt LineageOS 23.2 / KernelSU Next)
 - **Custom Kernel Built Yet?:** `No` (planned in Phase 10, target **Feb 9–18**)
-- **Pace Status (Target: Mar 31, 2027):** `SLIGHTLY BEHIND` (`~1 day`, **Phases 0, 1, 1B & 1.5 ALL DONE + `minilib` LIVE!** — 5 full chhuti days left!)
-- **Total Logged Hours:** `~11.5 hrs` (Sessions 1–8) / `~200 hrs` target
-- **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (Power works) -> strictly `fastboot boot` only (never flash `boot`/`recovery`), use **touchscreen (`goodix_ts`)** for Phase 8 / Phase 16 `sweetboot` menus!
-- **Last Completed Lab:** **Phase 1.5 COMPLETE (`7/7`) — Lab 1.5C (`my_ls_O0.s` vs `O2.s`, `svc` 3->17, `lsl #12`, `VBAR_EL1`!)**
+- **Pace Status (Target: Mar 31, 2027):** **`AHEAD / ON PACE`!!** (Phases `0, 1, 1B, 1.5, 2` ALL DONE + `minilib` LIVE! Bonus Sun **Jan 3** -> **6 free days left!**)
+- **Total Logged Hours:** `~14 hrs` (Sessions 1–9) / `~200 hrs` target
+- **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (Power works) -> strictly `fastboot boot` only! **Also (Lab 2.4):** clean `adb reboot` triggers PMIC hard/cold reset wiping `ramoops` -> verify panic warm-reset in Lab 3.2!
+- **Last Completed Lab:** **Phase 2 COMPLETE (`11/11`) — Lab 2.6 + `2.B` (`1.47s` / `6144K`, TrustZone `EL3`/`S-EL1`, `svc #0` vs `smc #0`!)**
 
 ---
 
 ## Target Pace Tracker (Goal: Job-Ready + Capstone by **2027-03-31**)
 
-> **Rules:** ~5–6 focused hrs/day during **9-day holiday (Dec 25–Jan 2)** (~45–55 hrs), then **~1.5–2 hrs/day avg** with office (**Jan 3–Mar 31**, ~130–175 hrs). Tutor checks **today's date vs Target End** at every session start/end (`AHEAD` / `ON PACE` / `SLIGHTLY BEHIND` / `BEHIND — adjust!`). Zero guilt — adjust honestly if office gets busy!
+> **Rules:** ~5–6 focused hrs/day during **holiday through Sun Jan 3** (office starts **Mon Jan 4, 2027**!), then **~1.5–2 hrs/day avg** with office (**Jan 4–Mar 31**, ~130–175 hrs). Tutor checks **today's date vs Target End** at every session start/end (`AHEAD` / `ON PACE` / `SLIGHTLY BEHIND` / `BEHIND — adjust!`). Zero guilt — adjust honestly if office gets busy!
 
 | Window | Target Phase(s) | Est. Hours | Actual Hours | Completed? | Pace Note |
 |---|---|---|---|---|---|
 | **Dec 22–24** *(pre-sprint)* | Phase 0 + Phase 1 (Labs 1.1–1.4) | ~4 | ~3.5 | `[~]` | Setup + Phase 0 done, Phase 1 `5/13` |
-| **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1B** (`bitops.h`, C gauntlet) + **Phase 1.5** (ARM64 asm!) + **Phase 2** | ~16 | ~8 | `[~]` | **Phases 1, 1B & 1.5 ALL DONE + `minilib` LIVE!** Starting Phase 2 today (Dec 28)! |
-| **Dec 27–28** *(chhuti D3–D4)* | **Phase 3** (Pure-C PID 1 booted on `sweetin`!) | ~10 | — | `[ ]` | Huge milestone! |
+| **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1B** (`bitops.h`, C gauntlet) + **Phase 1.5** (ARM64 asm!) + **Phase 2** | ~16 | ~10.5 | `[x]` | **ALL 4 DONE + `minilib` LIVE by Dec 28 PM!** |
+| **Dec 27–28** *(chhuti D3–D4)* | **Phase 3** (Pure-C PID 1 booted on `sweetin`!) | ~10 | — | `[~]` | Starting **Phase 3** Dec 28 evening / Dec 29! |
 | **Dec 29–31** *(chhuti D5–D7)* | **Phase 4** (USB-C NCM shell, HTTP, `musl`/BusyBox) | ~14 | — | `[ ]` | |
-| **Jan 1–2** *(chhuti D8–D9)* | **Phase 5** (VM/CoW/`pagemap`/caches) *(or Alpine trophy!)* | ~12 | — | `[ ]` | |
-| **Jan 3–12** *(office)* | **Phase 6** (Sched, IRQs/GICv3, barriers, futex) | ~14 | — | `[ ]` | |
+| **Jan 1–3** *(chhuti D8–D10, incl. Sun!)* | **Phase 5** (VM/CoW/`pagemap`/caches/`sweetalloc` — + buffer / Alpine trophy!) | ~12 | — | `[ ]` | Bonus free Sunday before office! |
+| **Jan 4–12** *(office)* | **Phase 6** (Sched, IRQs/GICv3, barriers, futex) | ~14 | — | `[ ]` | |
 | **Jan 13–21** *(office)* | **Phase 7** (VFS, `ext4`, `epoll`, **Alpine Lab 16.3!**) | ~14 | — | `[ ]` | |
 | **Jan 22–31** *(office)* | **Phase 8** (120 Hz OLED DRM, VT100, touch, haptics) | ~16 | — | `[ ]` | |
 | **Feb 1–8** *(office)* | **Phase 9** (Net, Netlink, IPC, **WLAN `my_iw.c`**) | ~12 | — | `[ ]` | |
@@ -59,7 +59,7 @@
 | **1** | Freestanding C, ELF Internals & Raw ARM64 Syscalls | `[x]` Done | 13 / 13 |
 | **1B** | Embedded C & Bitwise Gauntlet (Systems & Driver Prep) | `[x]` Done | 9 / 9 |
 | **1.5** | ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge) | `[x]` Done | 7 / 7 |
-| **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[ ]` Not Started | 0 / 11 |
+| **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[x]` Done | 11 / 11 |
 | **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[ ]` Not Started | 0 / 10 |
 | **4** | USB-C Gadget Engineering (`configfs`, NCM, FunctionFS, HID, Storage) | `[ ]` Not Started | 0 / 14 |
 | **5** | Memory Management & ARM64 39-Bit Virtual Memory Internals | `[ ]` Not Started | 0 / 14 |
@@ -182,18 +182,18 @@
 
 ### Phase 2 — Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops`
 > Folder: `school/phase-02-boot-chain-dtb-ramoops/` · Whiteboard: `BOARD.md`
-- [ ] **2.B** — Beyond Your Phone: compare UEFI PC / Android / U-Boot SBC / RISC-V `OpenSBI` boot, ACPI vs DT, Secure Boot + TPM vs AVB
-- [ ] **Lab 2.1** — Write Python `boot.img` v2 inspector & extractor (`inspect_bootimg.py`) `[SAFE-RAM]`
-- [ ] **Lab 2.2** — Dissect Android's real `ramdisk.cpio.gz` `[SAFE-RAM]`
-- [ ] **Lab 2.3** — Split & decompile `dtb.img` / `dtbo.img` with `dtc`, inspect `/proc/device-tree` `[SAFE-RAM]`
-- [ ] **Lab 2.4** — Test `ramoops` (`pstore`) live across a warm reboot `[SAFE-RAM]`
-- [ ] **Lab 2.5** — Decode live ARM64 `Image` header (`ARMd`) & ABL-injected `cmdline` `[SAFE-RAM]`
-- [ ] **Lab 2.6** — *(BSP Career Drill)* TrustZone (`EL3`/`S-EL1`) handoff map + boot-time profiling (`initcall_debug`) `[SAFE-RAM]`
+- [x] **2.B** — Beyond Your Phone: compare UEFI PC / Android / U-Boot SBC / RISC-V `OpenSBI` boot, ACPI vs DT, Secure Boot + TPM vs AVB
+- [x] **Lab 2.1** — Write Python `boot.img` v2 inspector & extractor (`inspect_bootimg.py`) `[SAFE-RAM]`
+- [x] **Lab 2.2** — Dissect Android's real `ramdisk.cpio.gz` `[SAFE-RAM]`
+- [x] **Lab 2.3** — Split & decompile `dtb.img` / `dtbo.img` with `dtc`, inspect `/proc/device-tree` `[SAFE-RAM]`
+- [x] **Lab 2.4** — Test `ramoops` (`pstore`) live across a warm reboot `[SAFE-RAM]`
+- [x] **Lab 2.5** — Decode live ARM64 `Image` header (`ARMd`) & ABL-injected `cmdline` `[SAFE-RAM]`
+- [x] **Lab 2.6** — *(BSP Career Drill)* TrustZone (`EL3`/`S-EL1`) handoff map + boot-time profiling (`initcall_debug`) `[SAFE-RAM]`
 - **Mastery Checkpoints:**
-  - [ ] Can explain all 4 stages (`PBL -> XBL -> ABL -> Linux`) & what ABL passes in `x0`
-  - [ ] Extracted `kernel`, `ramdisk`, `dtb` from backup `boot.img` & verified sizes match zip
-  - [ ] Found exact memory addresses/IRQs of `dwc3`, `ufshc`, `kgsl`, `ramoops` in DTS
-  - [ ] Know firsthand what `/sys/fs/pstore/` shows after a warm reboot on `sweetin`
+  - [x] Can explain all 4 stages (`PBL -> XBL -> ABL -> Linux`) & what ABL passes in `x0`
+  - [x] Extracted `kernel`, `ramdisk`, `dtb` from backup `boot.img` & verified sizes match zip
+  - [x] Found exact memory addresses/IRQs of `dwc3`, `ufshc`, `kgsl`, `ramoops` in DTS
+  - [x] Know firsthand what `/sys/fs/pstore/` shows after a warm reboot on `sweetin`
 
 ### Phase 3 — Building Your First Custom OS: Pure-C PID 1 & `initramfs`
 > Folder: `school/phase-03-first-os-pid1-initramfs/` · Whiteboard: `BOARD.md`
@@ -495,6 +495,10 @@
 ---
 
 ## Session Log (Newest at Top)
+
+### 2026-12-28 — Session 9 (Holiday Day 4 Afternoon: Phase 2 COMPLETE `11/11`!)
+- **What we did:** Crushed **ALL of Phase 2 (`11/11`)**! Built `inspect_bootimg.py` (fixed Python slice + `ramdisk` advance + caught legendary **`+` beats `&` precedence bug**: `26 & 2127 = 10` vs `2026`!), extracted real `kernel` (`46.6 MiB` raw, `ARMd` @ `0x38`), `ramdisk.cpio.gz`, `dtb.img` (`346,902` B FDT v17). Unpacked Android 16 stage-1 ramdisk (**3 files**: `3.30 MiB` static `/init` + 2 `fstab`s + 7 empty dirs). Decompiled `sweet.dts` (**`17,079` lines**, `d0 0d fe ed`, `ufshc@1d84000`, `dwc3@a600000`, `kgsl-3d0@5000000`, `phandle` L2->L3, `/chosen/bootargs`!). **Hot-unplugged cores 1–7 live via `PSCI`** (`nproc = 1`, felt lag!). Tested `ramoops` live -> caught **PMIC `Hard Reset and 'cold' boot`** wiping `0xB0000000` on clean `adb reboot`! Decoded **`ARMd` header** (`code0 = 0x148e0000` -> `b #37224448`, `7.79 MiB` `.bss`/pgtables, `4K` LE anywhere), verified `1.47 s` boot to `Freeing unused kernel memory: 6144K`, nailed `2.6` + `2.B` (`svc #0` vs `smc #0`, ACPI AML vs DT, `S-EL1` isolation)! Appended 6 Anki cards (`67` total).
+- **Next:** **PHASE 3 — BUILD & BOOT YOUR VERY OWN PURE-C PID 1 OS ON `sweetin`!!** (`mkcpio.py`, `init_v1.c`, `test-boot-v1.img` via RAM-only `fastboot boot`!)
 
 ### 2026-12-28 — Session 8 (Holiday Day 4 Midday: Phase 1.5 COMPLETE `7/7`!)
 - **What we did:** Crushed **ALL of Phase 1.5 (`7/7`)**! Built zero-C **`hello_asm`** (**`1,224` B**, `36` B `.text`, `exit=7` — beat Clang's `hello_raw` by >2x and caught `lld` relaxing `adrp`+`add` -> `nop`+`adr`!). Wrote **`fib_asm.S`** from blank skeleton (`sum10` leaf `55` + recursive `fact(5)` `120` = **`exit=175`**, LIFO `ldp` pops, organically hit & fixed missing `ldp` `x30` loop + `fact(10)` `0x375F00` -> `exit=0` 8-bit wrap!). Compared **`my_ls_O0.s` vs `my_ls_O2.s`** (caught `sub sp, sp, #1, lsl #12`, `svc` `3` -> `17` inlining, `stp -96`, `__stack_chk_guard`!), nailed `2048/16/4 = 32` insns per `VBAR_EL1` vector slot, and cleared `SIGILL` vs `SIGKILL`! Appended 6 Anki cards (`61` total).
