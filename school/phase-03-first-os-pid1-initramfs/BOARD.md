@@ -1,6 +1,6 @@
 # Phase 3 — Building Your First Custom OS: Pure-C PID 1 & `initramfs` (BOARD)
 
-> **Status:** In Progress (`2/10`) · **Current Lab:** Lab 3.3 (`devscan.c` — mini `udevd`!) ·
+> **Status:** In Progress (`6/10`) · **Current Lab:** Lab 3.5 (`sysinfo_probe.c`) + `3.B` zoom-out! ·
 > **Updated:** 2026-12-29
 > **CRITICAL SAFETY:** Broken physical Volume Up/Down keys -> **STRICTLY `fastboot boot` (RAM-only)!**
 > **NEVER** run `fastboot flash boot` or `fastboot flash recovery`! Keeping LineageOS untouched on
@@ -217,7 +217,165 @@ Once filled in, we compile `init_v1`, inspect `initramfs.cpio.gz` with `cpio -tv
 
 ---
 
+## Lab 3.3 — `devscan.c`: Build Your Own Mini `udevd`! `[IN PROGRESS]`
+
+### (a) Real-World Problem & Context FIRST — Why Is `/dev` Empty on `sweetin`?
+On your Arch laptop, when Linux finishes probing drivers, `/dev/null`, `/dev/nvme0n1`, and
+`/dev/dri/card0` magically exist before PID 1 runs because modern desktop kernels enable
+**`CONFIG_DEVTMPFS=y`** (the kernel itself auto-creates `/dev/*` nodes!).
+
+On `sweetin`'s prebuilt `4.14.357` kernel, **`CONFIG_DEVTMPFS` is OFF**! So when our pure-C PID 1
+wakes up, `/dev` is **100% empty** — not even `/dev/null`, `/dev/dri/card0` (OLED display!),
+`/dev/input/event4` (touchscreen!), or `/dev/block/mmcblk0p1` (238 GiB SD card!) exists yet!
+That means **if you want to paint pixels in Phase 8 or mount your SD card in Phase 7/16, YOUR PID 1
+has to build `/dev/*` itself!**
+
+That exact job is what **`udevd`** (Arch Linux), **`mdev`** (Alpine/BusyBox), and **`ueventd`**
+(Android!) do at boot — and in this lab, you're going to write your own tiny version in ~120 lines
+of pure C (reusing `minilib.h`!).
+
+### (b) Plain Step-by-Step Walkthrough — How Kernel Exposes Every Device in `/sys`
+Whenever a built-in driver probes a hardware device that needs a `/dev` node (e.g., `goodix_ts`,
+`msm_drm`, `ufshc`, `mem`), the kernel creates a folder inside **`/sys/devices/...`** containing
+two tiny virtual ASCII files:
+- **`dev`** — literally `"MAJOR:MINOR\n"`, for example `"226:0\n"` (`card0`) or `"1:11\n"` (`kmsg`)!
+- **`uevent`** — key-value metadata lines like:
+  ```text
+  MAJOR=226
+  MINOR=0
+  DEVNAME=dri/card0
+  ```
+
+So our `devscan.c` algorithm is one clean recursive walk over `/sys/devices`:
+```text
+  walk("/sys/devices"):
+    openat(dir) -> loop getdents64():
+      skip "." and ".."
+      if entry is a subdirectory (DT_DIR):
+          recurse into subdir!
+      if entry is a file named "dev":
+          1. read "MAJOR:MINOR" from "<dir>/dev"
+          2. read "DEVNAME=..." from "<dir>/uevent" (if present!)
+          3. char vs block? check if path contains "/block/" -> S_IFBLK, else S_IFCHR!
+          4. mkdir_p parent folder under "/dev/" (e.g., "/dev/dri", "/dev/input", "/dev/block")
+          5. mknodat(AT_FDCWD, "/dev/<DEVNAME>", type | 0600, makedev_new(maj, min))
+```
+*(Because `ramoops` wipes on cold reset, we'll run `devscan` first in **`--dry-run` mode** over
+`adb` on Android — printing every `/dev/... c/b MAJOR:MINOR` it finds without touching Android's
+real `/dev`! — and later drop `devscan` straight into SweetOS PID 1!)*
+
+### (c) Prediction Box `[VERIFIED!]`
+1. Roughly how many `dev` nodes (`MAJOR:MINOR` files) do you think live under `/sys/devices` on
+   `sweetin` right now (`~50`, `~300`, or `~2,000`)?
+   > *around 300* — **Awesome guess! We'll measure the exact live count with `devscan --dry-run`!**
+2. Why does our walker scan **`/sys/devices`** using only **`DT_DIR`** (never following `DT_LNK`
+   symlinks), instead of recursively following every entry in `/sys/class`?
+   > *we only care about them* — **Close, AND a huge trap!** `sysfs` is packed with **circular
+   > symlinks** (`device -> ../../...`, `subsystem -> ../../../class/...`)! Following `DT_LNK`
+   > triggers **infinite loops & duplicate nodes**; walking real `DT_DIR` dirs inside `/sys/devices`
+   > visits every hardware device **exactly once**!
+3. Why do we read **`DEVNAME=...`** from `uevent` instead of just naming every node
+   `/dev/<foldername>`?
+   > *they can be diffrent probably* — **NAILED IT!** Folder `card0` -> `DEVNAME=dri/card0`
+   > (`/dev/dri/card0`), folder `event4` -> `DEVNAME=input/event4` (`/dev/input/event4`)!
+
+### (d) Skeleton Created — `school/phase-03-first-os-pid1-initramfs/devscan.c`
+Dry-run by default (safe over `adb` — pass `--apply` inside SweetOS PID 1 to call `m_mknodat`!).
+5 small TODOs: `parse_maj_min`, `parse_devname`, `contains_str`, `mkdir_parents`, `handle_device`
+(plus `walk_sys`!).
+
+---
+
 ## Live Discoveries & Gotchas
+- **Lab 3.4 (`procs_lab.c` — `clone()`, orphans, zombies, `SIGCHLD`, crash!) `[DONE!]`:**
+  - `rt_sigaction(SIGCHLD)` returned **`0`** using ARM64 vDSO `sigtramp` (`sa_flags=0`,
+    `sa_restorer=NULL`); `g_sigchld_count=1` fired cleanly! (Caught `sig++` vs `g_sigchld_count++`!)
+  - **Demo A (orphan):** caught live multicore race + stale cached `my_ppid` snapshot! After adding
+    `sleep_ms(100)` + re-calling `sys0(SYS_getppid)`, watched **`ppid: 4321 -> New ppid: 1`**!
+    (`child2` exited `code=11`, `raw status=0xb00`.)
+  - **Demo B (zombie `'Z'`):** `state=Z` **both before AND after `kill -9`**! `/proc/4339/stat`
+    proved **`vsize=0, rss=0`** and final `exit_code = 10752` (`0x2a00` = `42 << 8`)! After
+    `wait4()`: `gone (already reaped!)`.
+  - **Demo C (child `NULL` deref):** `pid=4352` died **`KILLED by sig=11 core=0 (raw status=0xb)`**
+    while parent survived cleanly! (`core=0` because default `RLIMIT_CORE=0` on Android.)
+- **Lab 3.3 (`devscan.c` — mini `udevd`, zero `libc`!) `[DONE!]`:**
+  - Verified live on `sweetin` (dry-run over `adb`, zero writes to `/dev`!):
+    **`total=525` (`char=324`, `block=201`)**! (Right next to `~300` guess — literally nailed
+    `char=324`!)
+  - Spotted real SoC devices: `/dev/lirc0` (`246:0`, IR blaster!), `/dev/subsys_cdsp` (`237:1`),
+    `/dev/subsys_npu` (`237:4`), `/dev/gpiochip0` (`254:0`), `/dev/i2c-3` (`89:3`),
+    `/dev/video32..34` (`81:32..34`), `/dev/media0` (`247:0`), `/dev/iceufs` (`503:0`).
+  - **Key device nodes confirmed!** `sde49` (`b 259:52`, boot!), `mmcblk0p1` (`b 179:1`, 238 GiB
+    SD card!), `dri/card0` (`c 226:0`, 120 Hz OLED!), `dri/renderD128` (`c 226:128`), `kmsg`
+    (`c 1:11`), `input/event4` (`c 13:68`, `goodix_ts` touch!).
+  - **Linux vs Android `/dev` quirk:** `uevent` gives standard Linux `DEVNAME=sde49` /
+    `mmcblk0p1` — Android's `ueventd` deliberately prepends `/dev/block/`!
+  - Bugs squashed: `||` -> `&&`, `u32`/`u16` `< 0` unsigned trap -> `i64`, `dir_len` ->
+    `sizeof(path)`, `tmp[i] = '\0'` + `for` loop in `mkdir_parents`, checking `parse_*` returns!
+
+## Lab 3.4 — Processes, `clone()`, Orphans, Zombies & `SIGCHLD`! `[DONE!]`
+
+### (a) Real-World Problem & Context FIRST — Why PID 1 Is a Babysitter!
+In **Phase 4** (tomorrow!), our SweetOS PID 1 will spawn child processes: a USB-C shell (`sweetsh`),
+an HTTP dashboard, and eventually **Alpine Linux**! In Unix/Linux, **every process comes from a
+parent splitting itself in two** — and **every dead process leaves behind a tiny kernel record**
+(its PID + exit code) until its parent collects ("reaps") it with `wait4()`.
+
+If a program forgets to reap dead children, **zombies (`Z` state)** pile up forever until the PID
+table runs dry. And if a *parent* dies while its own children are still running, those **orphans**
+need a new foster parent — so Linux hands them to **PID 1** (or the nearest subreaper)!
+
+### (b) Plain Step-by-Step Walkthrough — 3 States & No `fork()` on ARM64!
+- **ARM64 trap:** Unlike classic x86 tutorials, ARM64 Linux has **NO `fork()` syscall**! Instead,
+  we call **`clone(SIGCHLD, 0, 0, 0, 0)`** (`SYS_clone = 220`, `SIGCHLD = 17`!).
+  - In the **parent**, `m_clone()` returns the **new child's PID** (`> 0`).
+  - In the **child**, `m_clone()` returns **`0`** (exact same fork magic — copy-on-write!).
+- **Anatomy of a child's life (and death!):**
+  ```text
+    Parent: clone(SIGCHLD, 0, 0, 0, 0)
+         |
+         +--> Child runs (returns 0) -> calls m_exit(11) [or crashes SIGSEGV=11!]
+         |                                  |
+         |                          kernel frees RAM & fds,
+         |                          keeps task_struct + exit_code!
+         |                          state in /proc/<pid>/stat = 'Z' (ZOMBIE!)
+         |                          sends SIGCHLD (17) to Parent!
+         v
+    Parent calls wait4(pid, &status, 0, NULL)
+         |
+         +--> reads `status` (exit code in bits 15..8! signal in bits 6..0!)
+         +--> kernel frees the zombie's task_struct & PID!
+  ```
+- **Decoding `wait4`'s packed `int status` (Phase 1B bitfields again!):**
+  - If exited normally (`(status & 0x7f) == 0`): exit code = **`(status >> 8) & 0xff`**!
+  - If killed by signal (`(status & 0x7f) != 0`): signal number = **`status & 0x7f`** (e.g., `11`
+    = `SIGSEGV`!).
+- **Watch it live over `adb`!** (We can run `procs_lab` right on `sweetin` — PIDs, states,
+  orphans, zombies, `SIGCHLD`, and intentional child `SIGSEGV` crash vs survival!)
+
+### (c) Prediction Box `[VERIFIED!]`
+1. Suppose Child 2 spawns a **grandchild** (which sleeps 2s), and **Child 2 exits immediately**
+   while the grandchild is still asleep. When the grandchild wakes up and calls `getppid()`, who
+   will its parent PID be? *(Wait: on Android `adb shell`, could it be `1` or something else?)*
+   > *1* — **Right idea!** PID `1` unless a closer parent enabled `PR_SET_CHILD_SUBREAPER` — we'll
+   > verify live on LineageOS!
+2. When Child 3 calls `m_exit(42)` while the parent intentionally **sleeps 2 seconds before calling
+   `wait4()`**, does Child 3 still consume **RAM** (its heap/stack), or only a tiny **kernel PID
+   slot**? And what happens if you try `kill -9` on a zombie `Z`?
+   > *i don't think it consumes ram. Zombies are already dead no dyine again. stays zombies until PID1 takes it.*
+   > **100% BULLSEYE (and best quote ever)!** Only a tiny kernel `task_struct` PID/exit slot remains;
+   > `kill -9` does nothing! (Tiny sharpen: its *direct* parent reaps it first — PID 1 inherits it
+   > only if its parent dies too!)
+3. If we deliberately dereference `NULL` (`*(volatile int *)0 = 1;`) inside a **child process**,
+   does the parent keep running (and what `status` integer does `wait4()` return)? Compare that to
+   dereferencing `NULL` inside **PID 1**!
+   > *Ofc parent keeps running, If it's pid 1, We crash*
+   > **100% BULLSEYE!** Parent keeps running and reads signal **`11` (`SIGSEGV`)** from `status`!
+   > Inside PID 1 -> instant kernel panic!
+
+### (d) Skeleton Ready — `school/phase-03-first-os-pid1-initramfs/procs_lab.c`
+4 tiny TODOs (`on_sigchld`, orphan grandchild, zombie `'Z'` + `kill -9` test, child `NULL` crash!).
+Runs safely live over `adb` — zero kernel panic since parent is NOT PID 1!
 - **Lab 3.1 (`mkcpio.py` + `init_v1` + `test-boot-v1.img`) `[DONE!]`:**
   - `init_v1` compiled to **`2,888` bytes** (**`1,198×` smaller** than Android 16's `3,461,152`-byte
     `/init`!). Caught Clang's harmless `-no-pie` unused-flag warning (dropped from compile line!).
@@ -229,9 +387,11 @@ Once filled in, we compile `init_v1`, inspect `initramfs.cpio.gz` with `cpio -tv
 - **Lab 3.2 (FIRST SweetOS Boot on Snapdragon 732G!) `[DONE!]`:**
   - **FIRST `fastboot boot test-boot-v1.img` (RAM-only!):** booted SweetOS PID 1, exited `77`, and
     `panic=5` auto-rebooted cleanly back to untouched LineageOS!
-  - **`ramoops` panic finding:** `/sys/fs/pstore/` came up **EMPTY** even after a real kernel panic!
-    `dmesg` caught exact PMIC lines: `ramoops: attached 0x400000@0xb0000000`, `Power-off reason:
-    PS_HOLD`, `Power-on reason: Triggered from Hard Reset and 'cold' boot`!
+  - **`ramoops` panic finding (incl. `reboot=w` test!):** `/sys/fs/pstore/` came up **EMPTY** even
+    after a real kernel panic **AND** even with **`reboot=w`** added to `--cmdline`! `dmesg` caught
+    exact PMIC lines: `ramoops: attached 0x400000@0xb0000000`, `Power-off reason: PS_HOLD`,
+    `Power-on reason: Triggered from Hard Reset and 'cold' boot`! (Case closed: Qualcomm's
+    `PM6150`/ABL forces a cold reset regardless — Phase 4's USB-C shell gives live output!)
   - **UNDENIABLE PHYSICAL PROOF (Morse code SOS!):** Wrote ASCII `"80"` / `"1"` / `"0"` straight
     to `/sys/class/leds/led:torch_0/brightness` & `led:switch_0/brightness` from pure-C PID 1 ->
     **REAL `sweetin` camera torch blinked SOS (`• • • — — — • • •`, `100×` loop!) with ZERO Android

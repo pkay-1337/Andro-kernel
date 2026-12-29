@@ -13,14 +13,14 @@
 
 ## Live Resume State (Update at the End of Every Session!)
 
-- **Current Phase:** `Phase 3 — Building Your First Custom OS: Pure-C PID 1 & initramfs` (`2/10`)
-- **Next Action:** Optional 60s `reboot=w` `ramoops` test -> **Lab 3.3 (`devscan.c` mini `udevd`!)** in `school/phase-03-first-os-pid1-initramfs/BOARD.md`
+- **Current Phase:** `Phase 3 — Building Your First Custom OS: Pure-C PID 1 & initramfs` (`6/10`)
+- **Next Action:** **Lab 3.5 (`sysinfo_probe.c`) + `3.B` zoom-out** (~25–30 min!) -> **Phase 3 COMPLETE -> Phase 4 USB-C shell!**
 - **Active Kernel on Phone:** `4.14.357-openela-dvstrg-kns-g7a173ea96171` (prebuilt LineageOS 23.2 / KernelSU Next)
 - **Custom Kernel Built Yet?:** `No` (planned in Phase 10, target **Feb 9–18**)
-- **Pace Status (Target: Mar 31, 2027):** **`ON PACE / AHEAD`!!** (Phases `0–2` DONE + `minilib` LIVE + **SweetOS PID 1 booted & blinking SOS on `sweetin`!!** `6` free days left incl. Sun Jan 3!)
-- **Total Logged Hours:** `~17 hrs` (Sessions 1–10) / `~200 hrs` target
-- **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (Power works) -> strictly `fastboot boot` only! **Confirmed Lab 3.2:** `PM6150` drops `PS_HOLD` and cold-resets even on `panic=5`, wiping `ramoops` (test `reboot=w` next!).
-- **Last Completed Lab:** **Lab 3.1 + Lab 3.2 — FIRST SweetOS PID 1 Boot (`2,888` B base / `3,560` B SOS, `1,450` B / `1,704` B `cpio.gz`, torch SOS live!)**
+- **Pace Status (Target: Mar 31, 2027):** **`ON PACE / AHEAD`!!** (Phases `0–2` DONE + `minilib` LIVE + **Phase 3 `6/10`: SweetOS PID 1 SOS + `devscan` (`525` devs!) + `procs_lab`!!** `5` free days left incl. Sun Jan 3!)
+- **Total Logged Hours:** `~19.5 hrs` (Sessions 1–11) / `~200 hrs` target
+- **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (Power works) -> strictly `fastboot boot` only! **Case closed (`reboot=w` tested!):** `PM6150`/ABL forces cold `PS_HOLD` reset even on `panic=5` + `reboot=w` (Phase 4 USB-C shell solves live logs!).
+- **Last Completed Lab:** **Lab 3.3 (`devscan.c` = `525` devs!) + Lab 3.4 (`procs_lab.c`: orphan `4321->1`, zombie `Z` `vsize=0 rss=0`, child `SIGSEGV=11`!)**
 
 ---
 
@@ -60,7 +60,7 @@
 | **1B** | Embedded C & Bitwise Gauntlet (Systems & Driver Prep) | `[x]` Done | 9 / 9 |
 | **1.5** | ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge) | `[x]` Done | 7 / 7 |
 | **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[x]` Done | 11 / 11 |
-| **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[~]` In Progress | 2 / 10 |
+| **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[~]` In Progress | 6 / 10 |
 | **4** | USB-C Gadget Engineering (`configfs`, NCM, FunctionFS, HID, Storage) | `[ ]` Not Started | 0 / 14 |
 | **5** | Memory Management & ARM64 39-Bit Virtual Memory Internals | `[ ]` Not Started | 0 / 14 |
 | **6** | Scheduling, Interrupts, Concurrency & ARM64 Multicore Architecture | `[ ]` Not Started | 0 / 14 |
@@ -200,14 +200,14 @@
 - [ ] **3.B** — Beyond Your Phone: compare `initrd` vs `initramfs`, `SysVinit`/`OpenRC`/`runit`/`systemd`/`launchd`/Android `init`, job control
 - [x] **Lab 3.1** — Build `initramfs.cpio.gz` (with `cpio` + your own `mkcpio.py`) & `test-boot-v1.img` `[SAFE-RAM]`
 - [x] **Lab 3.2** — **FIRST BOOT** into your own SweetOS PID 1 via `fastboot boot` & verify in `ramoops` *(SOS torch proof live; `PM6150` cold-resets on panic!)* `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweetos]`**
-- [ ] **Lab 3.3** — Write tiny `uevent`/`mknod` device populator (`devscan.c`, no `devtmpfs`!) `[SAFE-RAM]`
-- [ ] **Lab 3.4** — Processes, `clone()`, `execve()`, orphans, zombies & `SIGCHLD` in PID 1 `[SAFE-RAM]`
+- [x] **Lab 3.3** — Write tiny `uevent`/`mknod` device populator (`devscan.c`, no `devtmpfs`!) `[SAFE-RAM]`
+- [x] **Lab 3.4** — Processes, `clone()`, `execve()`, orphans, zombies & `SIGCHLD` in PID 1 `[SAFE-RAM]`
 - [ ] **Lab 3.5** — Mini boot-time hardware probe (`sysinfo` dump to `/dev/kmsg`) `[SAFE-RAM]`
 - **Mastery Checkpoints:**
   - [ ] Booted freestanding C PID 1 on `sweetin` & verified output in `ramoops`
   - [ ] `/init` populates `/dev` completely from `/sys` without `devtmpfs`
-  - [ ] Observed orphan reparenting, zombie state `Z`, child crash recovery vs PID 1 panic
-  - [ ] Can explain every field of `mkbootimg` command & CPIO `newc` format
+  - [x] Observed orphan reparenting, zombie state `Z`, child crash recovery vs PID 1 panic
+  - [x] Can explain every field of `mkbootimg` command & CPIO `newc` format
 
 ### Phase 4 — USB-C Gadget Engineering (`configfs`, NCM Shell, FunctionFS, HID, Storage)
 > Folder: `school/phase-04-usb-gadget-configfs/` · Whiteboard: `BOARD.md`
@@ -495,6 +495,10 @@
 ---
 
 ## Session Log (Newest at Top)
+
+### 2026-12-29 — Session 11 (Holiday Day 5 Afternoon: Phase 3 `6/10` — `devscan.c` & `procs_lab.c`!)
+- **What we did:** Closed the `ramoops` mystery definitively (`reboot=w` still triggers `PM6150` `PS_HOLD` hard/cold reset!). Wrote pure-C mini-`udevd` **`devscan.c`** (`8,488` B, zero `libc`!) — squashed `||`/`&&`, `u32`/`u16` `< 0`, `dir_len`/`sizeof`, `mkdir_parents`, and ran dry-run live on `sweetin`: **`total=525` (`char=324`, `block=201`)**! Confirmed `sde49` (`b 259:52`), `mmcblk0p1` (`b 179:1`), `dri/card0` (`c 226:0`), `input/event4` (`c 13:68`), `kmsg` (`c 1:11`), `lirc0` (`246:0`), plus Android `ueventd` prepending `/dev/block/`! Wrote **`procs_lab.c`** (`5,776` B): `rt_sigaction(SIGCHLD)` returned `0` (ARM64 vDSO `sigtramp`, `g_sigchld_count=1`!), watched **orphan reparent `4321 -> 1`** (after catching cached `my_ppid` snapshot + multicore interleaving!), **zombie `state=Z`** both before & after `kill -9` (`vsize=0, rss=0`, `10752 = 0x2a00 = 42 << 8`), and **child `NULL` deref (`KILLED by sig=11 core=0 raw=0xb`)** while parent survived! Appended 5 Anki cards (`77` total).
+- **Next:** **Lab 3.5 (`sysinfo_probe.c`)** + **`3.B` zoom-out** (~25–30 min!) -> **Phase 3 COMPLETE -> Phase 4 USB-C CDC-NCM shell!**
 
 ### 2026-12-29 — Session 10 (Holiday Day 5 Morning: FIRST SweetOS Boot + SOS Torch!)
 - **What we did:** Crushed **Phase 3 Labs 3.1 & 3.2 (`2/10`)**! Built pure-Python `mkcpio.py` (`newc` `"070701"`, caught & fixed `b"0"` vs `b"\x00"` + `(4 - l) % 4` + learned why `110 % 4 = 2` means padding `110 + namesize`!) verified first try by GNU `cpio -tv`. Built zero-`libc` `init_v1.c` using Phase 1 `minilib.h` (**`2,888` B** base -> **`1,198×` smaller** than Android 16's `3.30 MiB` `/init`!; **`1,450` B** `cpio.gz` -> **`1,076×` smaller**!). Packed `test-boot-v1.img` (`18M`, byte-for-byte header match!). **FIRST `fastboot boot` into SweetOS PID 1** -> `return 77` + `panic=5` auto-rebooted cleanly! Caught `PM6150` dropping `PS_HOLD` / cold-resetting even on real kernel panic (wiping `ramoops`). Added `sysfs` torch SOS helper (`led:torch_0=80`, `led:switch_0=1`, `3,560` B / `1,704` B `cpio.gz`) -> **watched `sweetin` blink SOS `100×` with ZERO Android running** (and posted the video reel on LinkedIn!). Cleared up MMU, RAM disk vs `initrd`, Unix `mode` octal-to-hex, and when `/sys`/`/proc` `kobject`s appear (`1.47s` pre-PID 1!). Appended 5 Anki cards (`72` total).

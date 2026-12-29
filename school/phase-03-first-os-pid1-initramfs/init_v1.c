@@ -150,7 +150,7 @@ int app_main(int argc, char **argv, char **envp) {
      */
     klog("<6>SWEETOS: sleeping 5s then returning 77 (panic=5 -> LineageOS)...\n");
     // sleep_sec(5);
-	for (int j = 0; j < 100; j++){
+	for (int j = 0; j < 10; j++){
 		for (int i = 0; i < 3; i++) torch_pulse(150, 150);
 		sleep_ms(300);
 		for (int i = 0; i < 3; i++) torch_pulse(450, 150);
