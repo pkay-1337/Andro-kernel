@@ -1,6 +1,7 @@
 # Phase 3 — Building Your First Custom OS: Pure-C PID 1 & `initramfs` (BOARD)
 
-> **Status:** In Progress (`6/10`) · **Current Lab:** Lab 3.5 (`sysinfo_probe.c`) + `3.B` zoom-out! ·
+> **Status:** DONE (`6/6` Labs + `3.B`! `devscan --apply` goes live inside Phase 4 PID 1!) ·
+> **Next Chapter:** Phase 4 (`school/phase-04-usb-gadget-configfs/BOARD.md`) ·
 > **Updated:** 2026-12-29
 > **CRITICAL SAFETY:** Broken physical Volume Up/Down keys -> **STRICTLY `fastboot boot` (RAM-only)!**
 > **NEVER** run `fastboot flash boot` or `fastboot flash recovery`! Keeping LineageOS untouched on
@@ -286,6 +287,73 @@ Dry-run by default (safe over `adb` — pass `--apply` inside SweetOS PID 1 to c
 
 ---
 
+## Lab 3.5 — `sysinfo_probe.c`: Mini Boot-Time Hardware Probe! `[DONE!]`
+
+### (a) Real-World Problem & Context FIRST
+Tomorrow in **Phase 4**, when SweetOS boots with zero Android, it needs a quick self-check at startup:
+*"Which CPU cores woke up? Where is physical RAM? How full/warm is the battery? Is the OLED panel
+connected at 120 Hz? What USB gadget controller (`UDC`) should I bind `configfs` to?"*
+All of that lives as tiny virtual ASCII files under `/proc` and `/sys` — zero special drivers or
+`libc` needed!
+
+### (b) Plain Step-by-Step Walkthrough
+- **Why loop `m_read()` instead of calling it once?** Remember `init_v1.c` read only `511` bytes
+  once (fine for `/proc/uptime`!). Files like **`/proc/cpuinfo`** and **`/proc/iomem`** are
+  several kilobytes — **loop `while ((n = m_read(fd, buf, sizeof(buf))) > 0)`** and write `n` bytes
+  straight to `fd=1`! *(No `'\0'` needed when calling `m_write(1, buf, (usize)n)` directly!)*
+- **Security twist on `/proc/iomem`:** Run **once without `su`** and **once with `su`!** Watch how
+  Linux hides real physical DRAM addresses from unprivileged `EL0` users!
+
+### (c) Prediction Box `[PENDING]`
+1. Inside `/sys/class/power_supply/battery/`, what **units** are `voltage_now` (Volts? mV? **µV**?)
+   and `temp` (°C? **tenths of °C**?)?
+2. Inside `/proc/cpuinfo`, what **`CPU part`** hex codes distinguish your 6 Silver cores from your
+   2 Gold cores?
+3. When you read `/proc/self/maps` of your tiny `~3 KiB` `sysinfo_probe`, roughly how many lines
+   will it have (compared to a normal dynamic app like `/system/bin/ls`)?
+
+---
+
+## 3.B Beyond Your Phone — Universal Init Systems & Early Userspace
+
+### 1. `initrd` vs `initramfs`
+- **`initrd` (old):** fixed-size pretend block device in RAM (required a real filesystem driver
+  like `ext2` inside the kernel + double caching!).
+- **`initramfs` (modern — what we built in `mkcpio.py`!):** gzipped `cpio newc` unpacked straight
+  into in-RAM `rootfs` (`tmpfs`/`ramfs`). Zero fake disk, grows/shrinks dynamically, tiny kernel
+  parser!
+
+### 2. The PID 1 Family Compared
+| Init System | Used By | Style / Key Idea |
+|---|---|---|
+| **`SysVinit`** | Classic Unix / old Debian | Sequential shell scripts (`/etc/rc.d/`), runlevels `0..6` |
+| **`OpenRC` / `runit` / `s6`** | Alpine, Void, postmarketOS | Lightweight, modular service supervision (great for `4.14`!) |
+| **`systemd`** | Arch, Debian, Fedora, Ubuntu | Parallel deps + socket activation + cgroups + `journald` + `udevd` |
+| **Android `init`** | Android / LineageOS | Declarative `.rc` triggers + property service + SELinux transitions |
+| **macOS `launchd`** | macOS / iOS | Unified daemon supervisor + Mach IPC socket activation |
+| **SweetOS `init_v1`** | **`sweetin` (by YOU!)** | **2.8 KiB pure-C PID 1 (`svc #0`, zero `libc`!)** |
+
+### 3. Unix Job Control (Prepping Phase 4's USB Shell!)
+- **Session (`setsid`):** owns a controlling terminal (TTY).
+- **Process group (`setpgid`):** lets Ctrl+C (`SIGINT`) hit the *whole foreground pipeline* (e.g.,
+  `cat | grep`), not just one process!
+- **Signals:** `SIGHUP` (terminal closed), `SIGINT` (Ctrl+C), `SIGTTOU`/`SIGTTIN` (background job
+  tried to touch the TTY).
+
+### Quick 2-Question Check to Wrap Phase 3 (`DONE!`) `[VERIFIED!]`
+1. Why is **Alpine Linux (OpenRC)** able to boot cleanly on our prebuilt `4.14` kernel while
+   **Arch Linux ARM (`systemd`)** waits for our Phase 10 custom kernel?
+   > *they need some kernel feature which were not activated when the kernel was compiled*
+   > **100% RIGHT!** Prebuilt `4.14` disabled `DEVTMPFS`, `CGROUP_PIDS`, `FHANDLE`, `AUTOFS4_FS`,
+   > `FANOTIFY`, `POSIX_MQUEUE`, `PID_NS`/`IPC_NS`/`USER_NS` — Alpine (`OpenRC` + `musl`) doesn't
+   > need them; `systemd` does! (Unlocked in **Phase 10**!)
+2. Why did `sysinfo_probe` get **`-13` (`-EACCES`)** on `/proc/iomem` and `/sys/class/...` before
+   running as root?
+   > *only root has access to them, they are critical files and shouldn't be messed with hence protected?*
+   > **100% RIGHT!** Protected by DAC permissions (`root`-only) + Android SELinux (`Enforcing`) —
+   > hiding physical RAM addresses (KASLR!) and hardware knobs from normal `EL0` apps!
+---
+
 ## Live Discoveries & Gotchas
 - **Lab 3.4 (`procs_lab.c` — `clone()`, orphans, zombies, `SIGCHLD`, crash!) `[DONE!]`:**
   - `rt_sigaction(SIGCHLD)` returned **`0`** using ARM64 vDSO `sigtramp` (`sa_flags=0`,
@@ -435,5 +503,26 @@ Runs safely live over `adb` — zero kernel panic since parent is NOT PID 1!
   - *(Why `/dev` is special: `CONFIG_DEVTMPFS=n` means `/dev` stays empty until **we** scan `/sys`
     and call `mknod()` in Lab 3.3 `devscan.c`!)*
 
+- **Lab 3.5 (`sysinfo_probe.c`, `7,136` B, zero `libc`!) `[DONE!]`:**
+  - Caught non-root **`-13` (`-EACCES`)** across `/proc/iomem`, battery, OLED, and `/sys/class/udc`
+    — running as `su` root cleared every single one!
+  - Bugs squashed: `while (n <= 0)` -> `while (n > 0)` in `dump_file`, extra `m_getdents64` before
+    `for (;;)` loop in `list_dir` (consumed entire directory before loop ran!), plus `m_close()`.
+
 ## Key Takeaways (Updated as Phase 3 Progresses)
-*(Will distill each lab's proof right here!)*
+- **`cpio newc` (`"070701"`):** pure ASCII hex header (`110` B); `110 % 4 = 2`, so pad
+  `110 + namesize` (not `namesize` alone!); `"TRAILER!!!"` + `512`-byte tail; Unix `mode` is 16 bits
+  grouped by 3s (octal `0o100755`) vs 4s (hex `"000081ED"`).
+- **SweetOS PID 1 booted on real Snapdragon 732G!** `init_v1` = **`2,888` B** base (`1,198×` smaller
+  than Android 16's `3.30 MiB` `/init`!), `cpio.gz` = **`1,450` B** (`1,076×` smaller!).
+- **`ramoops` case closed:** even on `panic=5` + `reboot=w`, `PM6150` forces a `PS_HOLD` cold/hard
+  reset wiping `0xB0000000` -> proved PID 1 live by blinking rear torch SOS (`led:torch_0` +
+  `led:switch_0`), moving to **Phase 4 USB-C CDC-NCM** for live interactive logs!
+- **`sysfs`/`procfs`:** NOT real files on disk — live `kobject` windows created by built-in drivers
+  during the `1.47s` pre-PID 1 probe! `devscan.c` discovered **`525` nodes** (`324` char, `201`
+  block); Android `ueventd` prepends `/dev/block/` while raw kernel `uevent` gives `DEVNAME=sde49`.
+- **ARM64 processes & signals:** `clone(SIGCHLD, 0, 0, 0, 0)` (no `fork()`!), `rt_sigaction(134)`
+  uses vDSO `sigtramp` (`sa_flags=0`, `sa_restorer=NULL`); orphans reparent to PID `1`; zombies
+  (`state=Z`) hold `vsize=0, rss=0` and ignore `kill -9` until `wait4()` decodes `status`!
+- **Init systems (`3.B`):** `initrd` (fake block device) vs `initramfs` (`cpio` -> `rootfs`);
+  Alpine (`OpenRC`) fits prebuilt `4.14`, Arch (`systemd`) waits for Phase 10 custom kernel!

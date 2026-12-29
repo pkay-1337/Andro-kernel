@@ -13,14 +13,14 @@
 
 ## Live Resume State (Update at the End of Every Session!)
 
-- **Current Phase:** `Phase 3 — Building Your First Custom OS: Pure-C PID 1 & initramfs` (`6/10`)
-- **Next Action:** **Lab 3.5 (`sysinfo_probe.c`) + `3.B` zoom-out** (~25–30 min!) -> **Phase 3 COMPLETE -> Phase 4 USB-C shell!**
+- **Current Phase:** `Phase 4 — USB-C Gadget Engineering (configfs, NCM Shell, FunctionFS, HID, Storage)` (`0/14`)
+- **Next Action:** Open **Phase 4** (`school/phase-04-usb-gadget-configfs/BOARD.md` -> **Lab 4.1**: `usb_ncm.c` over `a600000.dwc3` -> `ping 10.0.0.1`!)
 - **Active Kernel on Phone:** `4.14.357-openela-dvstrg-kns-g7a173ea96171` (prebuilt LineageOS 23.2 / KernelSU Next)
 - **Custom Kernel Built Yet?:** `No` (planned in Phase 10, target **Feb 9–18**)
-- **Pace Status (Target: Mar 31, 2027):** **`ON PACE / AHEAD`!!** (Phases `0–2` DONE + `minilib` LIVE + **Phase 3 `6/10`: SweetOS PID 1 SOS + `devscan` (`525` devs!) + `procs_lab`!!** `5` free days left incl. Sun Jan 3!)
-- **Total Logged Hours:** `~19.5 hrs` (Sessions 1–11) / `~200 hrs` target
-- **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (Power works) -> strictly `fastboot boot` only! **Case closed (`reboot=w` tested!):** `PM6150`/ABL forces cold `PS_HOLD` reset even on `panic=5` + `reboot=w` (Phase 4 USB-C shell solves live logs!).
-- **Last Completed Lab:** **Lab 3.3 (`devscan.c` = `525` devs!) + Lab 3.4 (`procs_lab.c`: orphan `4321->1`, zombie `Z` `vsize=0 rss=0`, child `SIGSEGV=11`!)**
+- **Pace Status (Target: Mar 31, 2027):** **`ON PACE / AHEAD`!!** (**ALL OF PHASE 3 LABS DONE (`9/10`, `devscan --apply` wires into Phase 4 init!)** `5` free days left: Dec 30–Jan 3!)
+- **Total Logged Hours:** `~20.5 hrs` (Sessions 1–12) / `~200 hrs` target
+- **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (Power works) -> strictly `fastboot boot` only! **Case closed:** `PM6150`/ABL forces cold `PS_HOLD` reset even on `panic=5` + `reboot=w` -> **Phase 4 USB-C CDC-NCM solves live I/O permanently!**
+- **Last Completed Lab:** **Phase 3 COMPLETE — Lab 3.5 (`sysinfo_probe.c`, `7,136` B, `-EACCES=-13` non-root vs root!) + `3.B` (`initrd` vs `initramfs`, PID 1 family!)**
 
 ---
 
@@ -32,7 +32,7 @@
 |---|---|---|---|---|---|
 | **Dec 22–24** *(pre-sprint)* | Phase 0 + Phase 1 (Labs 1.1–1.4) | ~4 | ~3.5 | `[~]` | Setup + Phase 0 done, Phase 1 `5/13` |
 | **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1B** (`bitops.h`, C gauntlet) + **Phase 1.5** (ARM64 asm!) + **Phase 2** | ~16 | ~10.5 | `[x]` | **ALL 4 DONE + `minilib` LIVE by Dec 28 PM!** |
-| **Dec 27–28** *(chhuti D3–D4)* | **Phase 3** (Pure-C PID 1 booted on `sweetin`!) | ~10 | — | `[~]` | Starting **Phase 3** Dec 28 evening / Dec 29! |
+| **Dec 27–28** *(chhuti D3–D4)* | **Phase 3** (Pure-C PID 1 booted on `sweetin`!) | ~10 | ~6.5 | `[x]` | **DONE Dec 29 PM!** (SOS + `devscan` + `procs_lab` + `sysinfo`!) |
 | **Dec 29–31** *(chhuti D5–D7)* | **Phase 4** (USB-C NCM shell, HTTP, `musl`/BusyBox) | ~14 | — | `[ ]` | |
 | **Jan 1–3** *(chhuti D8–D10, incl. Sun!)* | **Phase 5** (VM/CoW/`pagemap`/caches/`sweetalloc` — + buffer / Alpine trophy!) | ~12 | — | `[ ]` | Bonus free Sunday before office! |
 | **Jan 4–12** *(office)* | **Phase 6** (Sched, IRQs/GICv3, barriers, futex) | ~14 | — | `[ ]` | |
@@ -60,7 +60,7 @@
 | **1B** | Embedded C & Bitwise Gauntlet (Systems & Driver Prep) | `[x]` Done | 9 / 9 |
 | **1.5** | ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge) | `[x]` Done | 7 / 7 |
 | **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[x]` Done | 11 / 11 |
-| **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[~]` In Progress | 6 / 10 |
+| **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[x]` Done | 9 / 10 |
 | **4** | USB-C Gadget Engineering (`configfs`, NCM, FunctionFS, HID, Storage) | `[ ]` Not Started | 0 / 14 |
 | **5** | Memory Management & ARM64 39-Bit Virtual Memory Internals | `[ ]` Not Started | 0 / 14 |
 | **6** | Scheduling, Interrupts, Concurrency & ARM64 Multicore Architecture | `[ ]` Not Started | 0 / 14 |
@@ -197,15 +197,15 @@
 
 ### Phase 3 — Building Your First Custom OS: Pure-C PID 1 & `initramfs`
 > Folder: `school/phase-03-first-os-pid1-initramfs/` · Whiteboard: `BOARD.md`
-- [ ] **3.B** — Beyond Your Phone: compare `initrd` vs `initramfs`, `SysVinit`/`OpenRC`/`runit`/`systemd`/`launchd`/Android `init`, job control
+- [x] **3.B** — Beyond Your Phone: compare `initrd` vs `initramfs`, `SysVinit`/`OpenRC`/`runit`/`systemd`/`launchd`/Android `init`, job control
 - [x] **Lab 3.1** — Build `initramfs.cpio.gz` (with `cpio` + your own `mkcpio.py`) & `test-boot-v1.img` `[SAFE-RAM]`
 - [x] **Lab 3.2** — **FIRST BOOT** into your own SweetOS PID 1 via `fastboot boot` & verify in `ramoops` *(SOS torch proof live; `PM6150` cold-resets on panic!)* `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweetos]`**
 - [x] **Lab 3.3** — Write tiny `uevent`/`mknod` device populator (`devscan.c`, no `devtmpfs`!) `[SAFE-RAM]`
 - [x] **Lab 3.4** — Processes, `clone()`, `execve()`, orphans, zombies & `SIGCHLD` in PID 1 `[SAFE-RAM]`
-- [ ] **Lab 3.5** — Mini boot-time hardware probe (`sysinfo` dump to `/dev/kmsg`) `[SAFE-RAM]`
+- [x] **Lab 3.5** — Mini boot-time hardware probe (`sysinfo` dump to `/dev/kmsg`) `[SAFE-RAM]`
 - **Mastery Checkpoints:**
-  - [ ] Booted freestanding C PID 1 on `sweetin` & verified output in `ramoops`
-  - [ ] `/init` populates `/dev` completely from `/sys` without `devtmpfs`
+  - [x] Booted freestanding C PID 1 on `sweetin` *(verified live via torch SOS; `PM6150` cold-resets on panic wiping `ramoops`!)*
+  - [ ] `/init` populates `/dev` completely from `/sys` without `devtmpfs` *(dry-run `525` nodes done; `--apply` goes live inside Phase 4 PID 1!)*
   - [x] Observed orphan reparenting, zombie state `Z`, child crash recovery vs PID 1 panic
   - [x] Can explain every field of `mkbootimg` command & CPIO `newc` format
 
@@ -495,6 +495,10 @@
 ---
 
 ## Session Log (Newest at Top)
+
+### 2026-12-29 — Session 12 (Holiday Day 5 Evening: Phase 3 DONE `9/10` — `sysinfo_probe` + `3.B`!)
+- **What we did:** Finished **Lab 3.5 (`sysinfo_probe.c`, `7,136` B, zero `libc`!)** — caught non-root **`-13` (`-EACCES`)** across `/proc/iomem`, battery, OLED, and `/sys/class/udc` (cleared as `su` root!), squashed flipped `while (n <= 0)` -> `while (n > 0)` and extra pre-loop `m_getdents64()`! Crushed **`3.B`** (`initrd` vs `initramfs`, `SysVinit`/`OpenRC`/`systemd`/`launchd`/Android `init`/SweetOS, Unix job control)! Opened **Phase 4** (`school/phase-04-usb-gadget-configfs/BOARD.md` — `configfs` + CDC-NCM `a600000.dwc3` -> `ping 10.0.0.1`!). Appended 4 Anki cards (`81` total).
+- **Next:** **Phase 4, Lab 4.1 (`usb_ncm.c` -> `ping 10.0.0.1`!)** -> **Lab 4.2 (`sweetsh` TCP shell)** -> spin out flagship **`sweetos`** repo!
 
 ### 2026-12-29 — Session 11 (Holiday Day 5 Afternoon: Phase 3 `6/10` — `devscan.c` & `procs_lab.c`!)
 - **What we did:** Closed the `ramoops` mystery definitively (`reboot=w` still triggers `PM6150` `PS_HOLD` hard/cold reset!). Wrote pure-C mini-`udevd` **`devscan.c`** (`8,488` B, zero `libc`!) — squashed `||`/`&&`, `u32`/`u16` `< 0`, `dir_len`/`sizeof`, `mkdir_parents`, and ran dry-run live on `sweetin`: **`total=525` (`char=324`, `block=201`)**! Confirmed `sde49` (`b 259:52`), `mmcblk0p1` (`b 179:1`), `dri/card0` (`c 226:0`), `input/event4` (`c 13:68`), `kmsg` (`c 1:11`), `lirc0` (`246:0`), plus Android `ueventd` prepending `/dev/block/`! Wrote **`procs_lab.c`** (`5,776` B): `rt_sigaction(SIGCHLD)` returned `0` (ARM64 vDSO `sigtramp`, `g_sigchld_count=1`!), watched **orphan reparent `4321 -> 1`** (after catching cached `my_ppid` snapshot + multicore interleaving!), **zombie `state=Z`** both before & after `kill -9` (`vsize=0, rss=0`, `10752 = 0x2a00 = 42 << 8`), and **child `NULL` deref (`KILLED by sig=11 core=0 raw=0xb`)** while parent survived! Appended 5 Anki cards (`77` total).
