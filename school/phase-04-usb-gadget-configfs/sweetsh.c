@@ -32,6 +32,7 @@ clang -target aarch64-linux-elf -nostdlib -ffreestanding -fno-builtin \
 #define SIOCSIFADDR                  0x8916
 #define SIOCSIFNETMASK               0x891c
 #define SYS_dup3                     24
+#define SYS_ftruncate                46
 #define SYS_fchmod                   52
 #define SIGCHLD                      17
 #define SYSLOG_ACTION_READ_ALL       3
@@ -178,6 +179,18 @@ static i64 setup_usb_ncm(void) {
     write_bytes(GADGET "/functions/hid.usb0/report_desc", g_kbd_report_desc, sizeof(g_kbd_report_desc));
     m_symlinkat(GADGET "/functions/hid.usb0", AT_FDCWD,
                 GADGET "/configs/c.1/hid.usb0");
+
+    /* Lab 4.6: 16 MiB Virtual USB Flash Drive in tmpfs RAM! */
+    i64 dfd = m_openat(AT_FDCWD, "/tmp/disk.img", O_RDWR | O_CREAT | O_TRUNC, 0644);
+    if (dfd >= 0) {
+        sys2(SYS_ftruncate, dfd, 16LL * 1024 * 1024);
+        m_close((int)dfd);
+    }
+    m_mkdirat(AT_FDCWD, GADGET "/functions/mass_storage.usb0", 0755);
+    write_file(GADGET "/functions/mass_storage.usb0/lun.0/removable", "1\n");
+    write_file(GADGET "/functions/mass_storage.usb0/lun.0/file", "/tmp/disk.img\n");
+    m_symlinkat(GADGET "/functions/mass_storage.usb0", AT_FDCWD,
+                GADGET "/configs/c.1/mass_storage.usb0");
 
     return write_file(GADGET "/UDC", "a600000.dwc3\n");
 }
@@ -537,7 +550,7 @@ int app_main(int argc, char **argv, char **envp) {
 
     net_if_config("lo", ip4_be(127, 0, 0, 1), ip4_be(255, 0, 0, 0));
     create_hidg0_node();
-    start_hid_watcher();
+    /* start_hid_watcher();  -- disabled for Lab 4.6 so terminal stays calm! */
     if (wait_for_iface("/sys/class/net/usb0") != 0 ||
         net_if_config("usb0", ip4_be(10, 0, 0, 1), ip4_be(255, 255, 255, 0)) != 0) {
         for (;;) { blink_n(2, 60, 60); sleep_ms(400); }

@@ -1,7 +1,7 @@
 # Phase 4 — USB-C Gadget Engineering (`configfs`, NCM Shell, FunctionFS, HID, Storage) (BOARD)
 
-> **Status:** In Progress (`5/14` — Labs 4.1–4.5 ALL DONE!! Composite `NCM`+`HID` LIVE!) ·
-> **Current Lab:** Lab 4.6 (`F_MASS_STORAGE` USB flash drive!) + `4.B`/`4.C` ·
+> **Status:** `DONE` (`12/14` core COMPLETE Dec 30 — **full day ahead!** `[ADVANCED]` 4.7 & `[OPTIONAL]` 4.8 parked) ·
+> **Completed:** Labs 4.1–4.6 + `4.B` + `4.C` + all 4 mastery checkpoints! ·
 > **Updated:** 2026-12-30
 > **CRITICAL SAFETY:** Broken physical Volume Up/Down keys -> **STRICTLY `fastboot boot` (RAM-only)!**
 > **NEVER** run `fastboot flash boot` or `fastboot flash recovery`!
@@ -248,6 +248,185 @@ second symlink inside `configs/c.1/` turns **`PEAK OS`** into **BOTH** an Ethern
   `down[2]`, and `sleep(20)` -> `usleep(20000)`!
 ---
 
+## Lab 4.6 — Virtual USB Flash Drive (`F_MASS_STORAGE`) & Why MTP Exists! `[DONE!]`
+
+### (a) Real-World Problem & Context FIRST — Why Did Android Kill USB Flash-Drive Mode?
+In early Android (Android 2.x), plugging your phone into a laptop popped up a real USB drive
+letter (**USB Mass Storage / UMS**). On modern Android, you only get **MTP** (Media Transfer
+Protocol) — slower and annoying! **Why did Google kill UMS?**
+
+With `CONFIG_USB_CONFIGFS_MASS_STORAGE=y` on `sweetin`, we'll build a **real 16 MiB USB flash
+drive living in `PEAK OS`'s RAM (`/tmp/disk.img`)** — and intentionally trigger the **exact bug
+that forced Android to invent MTP**!
+
+### (b) Plain Step-by-Step Walkthrough — `configfs` `mass_storage.usb0`
+```text
+  [ Arch Laptop ]  <=== USB-C (SCSI raw 512-byte sectors!) ===>  [ PEAK OS ]
+   /dev/sdX (16 MiB)                                             /tmp/disk.img (in tmpfs RAM!)
+   owns its OWN page cache!                                      lun.0/file = "/tmp/disk.img"
+```
+1. Allocate a 16 MiB zeroed file `/tmp/disk.img` in RAM (`tmpfs`, zero flash writes!).
+2. In `configfs`, create `functions/mass_storage.usb0` and write `"/tmp/disk.img\n"` into
+   **`functions/mass_storage.usb0/lun.0/file`** (`LUN` = Logical Unit Number; a USB card reader
+   with SD + microSD slots simply has `lun.0` and `lun.1`!).
+3. Symlink `functions/mass_storage.usb0` -> `configs/c.1/mass_storage.usb0` and bind `UDC`.
+   *(We'll temporarily disable `start_hid_watcher()` so `hid_party` doesn't hijack your terminal
+   while we format `/dev/sdX`!)*
+4. Your Arch laptop sees a **brand-new 16 MiB USB disk (`/dev/sdX`)**! Format it with
+   `mkfs.ext4` (already installed — or `mkfs.vfat` if `dosfstools` is installed!), mount it,
+   and create files!
+5. **The Failure Mode:** Mount `/tmp/disk.img` *at the same time* inside `PEAK OS` (with
+   `mount -o loop`) and write from **both** sides without unmounting!
+
+### (c) Prediction Box `[VERIFIED!]`
+1. Over USB Mass Storage, does your Arch laptop send **filenames** (like `open("hello.txt")`) or
+   **raw 512-byte disk sector numbers** (SCSI `READ`/`WRITE`)?
+   > *ig we'll use scsi protocol, because we actually don't have direct access to the storage driver, it's inside PEAK OS.*
+   > **100% BULLSEYE!**
+2. If your laptop writes `laptop.txt` onto the mounted USB drive while `PEAK OS` already has
+   `/tmp/disk.img` loop-mounted, will `PEAK OS` instantly see `laptop.txt` cleanly (no remount)?
+   > *it should i think* — **GET READY FOR AN AWESOME SURPRISE!** Both kernels keep **separate RAM
+   > page caches** of the same blocks — watch `laptop.txt` vanish / corrupt when both write!
+3. Based on #1 and #2, why couldn't Android let both **Android** and **your laptop** mount `/data`
+   at the same time over USB Mass Storage (and how does **MTP** solve that)?
+   > *I guess some sort of bad race condition* — **100% RIGHT!** **MTP** sends file-level requests
+   > to Android (single owner!), so zero dual-mount corruption!
+
+### (d) Triple Composite Wired Into `sweetsh.c` (`NCM` + `HID` + 16 MiB `MASS_STORAGE`!)
+- Commented out `start_hid_watcher()` so `hid_party` doesn't hijack your terminal.
+- Creates `/tmp/disk.img` (`16 MiB` sparse file via `SYS_ftruncate = 46`) -> `lun.0/file`!
+- **LIVE PROOF (`test-boot-v7.img`):** Arch saw **`sda 16M usb File-Stor Gadget`**!
+- **HUGE `4.14` vs modern Arch `ext4` catch (Phase 16 lifesaver!):** `mount -t ext4` failed with
+  `EXT4-fs (loop0): couldn't mount RDWR because of unsupported optional features (10000)` ->
+  `0x10000` = **`orphan_file`** (Linux `5.15+`, default in Arch's `mkfs.ext4`!). Fixed with
+  `tune2fs -O ^orphan_file /dev/sda` -> mounted cleanly (`hello from arch!`)!
+- **CACHE INCOHERENCY PROVED LIVE!** Arch wrote `second.txt` + `sync`; `PEAK OS`'s already-mounted
+  `/tmp/mnt` stayed completely blind to `second.txt` (only `first.txt` visible) — **exact proof of
+  why Android killed USB Mass Storage for MTP!**
+
+---
+
+## 4.B & 4.C — Universal Buses, `TTY`/`PTY` & Datasheet Registers `[DONE!]`
+
+### 1. The 5 Hardware Buses (`4.B`) — How Chips Actually Talk Over Copper Wires!
+Inside your phone or laptop, chips don't talk wirelessly — they send **voltages (`0V` = `0`, `1.8V`
+= `1`)** down tiny copper traces on the motherboard. Different jobs need different wiring styles:
+
+1. **`UART` (Universal Asynchronous Receiver/Transmitter) — 2 wires: `TX` and `RX`:**
+   - **No clock wire!** Both chips simply agree ahead of time on the speed (**baud rate**, e.g.
+     `115200` bits/sec, `8N1` = 8 data bits, No parity, 1 stop bit).
+   - **Pros:** dead simple, only 2 wires, works even before a fancy OS boots!
+   - **Cons:** strictly **1-to-1** (two chips only) and fairly slow.
+   - **Where you saw it:** `console=ttyMSM0,115200n8` in `sweetin`'s kernel `cmdline`!
+
+2. **`I2C` (Inter-Integrated Circuit) — 2 wires: `SDA` (data) and `SCL` (clock):**
+   - **One shared party line!** A single pair of wires connects *many* chips at once — each chip has
+     a **7-bit address** (like house numbers `0x28`, `0x5a`, `0x5d`!).
+   - Before sending data, the CPU shouts *"Hey `0x5a`!"* Only the chip at `0x5a` replies **`ACK`**
+     (pulls `SDA` low for 1 clock tick). No chip there (like `sweetin` India's missing NFC at
+     `0x28`)? Nobody pulls `SDA` low (**`NACK`** -> error in `dmesg`!).
+   - **Speed:** slow-to-medium (~100 kHz–1 MHz) because wires are **open-drain** (chips pull down,
+     resistors gently pull back up!).
+   - **Where you saw it:** literally your `ls /sys/bus/i2c/devices/` output below (`gt9896` touch,
+     `aw8624_haptic` vibration motor, battery charge pumps, stereo speaker amps!).
+
+3. **`SPI` (Serial Peripheral Interface) — 4 wires: `SCLK`, `MOSI`, `MISO`, `CS`:**
+   - `SCLK` = clock, `MOSI` = Master-Out-Slave-In, `MISO` = Master-In-Slave-Out (**full-duplex**:
+     both directions talk at the exact same time!).
+   - **`CS` (Chip Select):** NO 7-bit address bytes! Instead, each chip gets its **own dedicated
+     "pick me!" wire** — pull `CS` low to wake *that* chip (faster, simpler, more wires!).
+   - **Speed:** **fast (`10–50+ MHz`)** because drivers actively push both `0` AND `1` (push-pull)!
+   - **Where you saw it:** `/dev/lirc0` IR blaster (`spi2/spi2.0`) in your Lab 3.3 `devscan.log`!
+
+4. **`PCIe` (PCI Express) — super-fast packet lanes (GB/s!):**
+   - Like a tiny internal network inside a PC/server — devices **self-introduce** (vendor/device IDs)
+     and support hotplug (GPUs, NVMe SSDs, Wi-Fi cards). Mobile SoCs usually skip PCIe for internal
+     peripherals and use **Device Trees** instead!
+
+5. **`USB` (Universal Serial Bus) — strictly Host-polled tree:**
+   - Boss (laptop) -> Workers (phone/mouse/drive). Workers never speak unless polled! That's *why*
+     your phone needed **`configfs`** (`PEAK OS`) to describe itself before the laptop would talk.
+
+### 2. Live `sweetin` `I2C` Bus Map (Verified Inside `PEAK OS`!)
+Format: `<bus>-<7-bit-I2C-addr>` (remember Phase 2 `sweet.dts` + Lab 3.2 `dmesg`!):
+- `i2c-0..3`: `Geni-I2C` (4 separate Qualcomm GENI I2C buses)
+- `0-0028`: **`nq-nci`** (Global `sweet` NFC — empty pads on `sweetin` India -> `NACK` in `dmesg`!)
+- `1-0038`: **`fts_K6`** (FocalTech touch probe) · `1-005d`: **`gt9896`** (Goodix touchscreen!)
+- `2-0028`: `wl2866d` (camera LDO — same `0x28` as NFC, **separate bus avoids collision!**)
+- `2-0051` / `2-0066`: `ln8000` / `bq2597x-standalone` (fast-charge pump ICs)
+- `2-005a`: **`aw8624_haptic`** (linear motor, Phase 8!)
+- `3-0034` / `3-0035`: `aw882xx_smartpa` (stereo speaker amps!)
+
+### 3. Unix `TTY` / `PTY` — Why `ssh` Handles `Ctrl+C` & `vi` While Raw `nc` Doesn't!
+When you typed `nc 10.0.0.1 1337`, you got a **naked TCP byte pipe**:
+- Hit Backspace? Sends raw byte `0x7f` straight to the program (no line editing!).
+- Hit `Ctrl+C`? **Kills your laptop's `nc`**, instead of sending `SIGINT` to the running command on
+  the phone!
+- Run `vi` or `top`? It doesn't even know how wide/tall your terminal window is!
+
+Real terminals (`ssh`, `tmux`, GNOME Terminal) put a **virtual middleman inside the Linux kernel**
+between your keyboard and the shell — called a **`PTY` (Pseudo-Terminal pair: `/dev/ptmx` master +
+`/dev/pts/0` slave)** — running a **`termios` line discipline**:
+```text
+  Your keyboard "Ctrl+C" (byte 0x03)
+       -> ssh -> TCP -> sshd -> PTY master (/dev/ptmx)
+       -> kernel termios line discipline: "oh! 0x03 = ISIG -> send SIGINT to foreground job!"
+       -> PTY slave (/dev/pts/0) -> BusyBox sh / vi / top!
+```
+*(It also echoes letters back, erases chars on Backspace, and tells `vi`/`top` rows×cols!)*
+
+### 4. Datasheet Register Types (`4.C` — Concrete Trace of the Famous `W1C` Trap!)
+When a BSP driver engineer writes a C driver, the chip datasheet lists every 32-bit hardware
+register with an access type:
+- **`RO` (Read-Only):** Hardware writes it, CPU only reads it (e.g., *"is USB cable plugged in?"*).
+- **`RW` (Read-Write):** Normal config knobs (speed, baud rate, enable bit). Always use
+  **Read-Modify-Write (RMW)** so you don't wipe neighboring settings:
+  `reg = (reg & ~FIELD_MASK) | new_val;` *(just like Phase 1B `FIELD_SET`!)*
+- **`W1C` (Write-1-to-Clear):** Used for **interrupt status flags**! Each bit means *"an event just
+  happened!"* To acknowledge (clear) bit `k` back to `0`, the rule is weird:
+  - Write **`1`** to a bit -> hardware **clears it to `0`**!
+  - Write **`0`** to a bit -> hardware **leaves it untouched!**
+
+  **Watch the deadly `W1C` bug in binary (4-bit interrupt register!):**
+  ```text
+    Suppose TWO events fired at once:
+      Bit 3 = USB packet arrived (1!)
+      Bit 1 = Timer tick fired   (1!)
+      irq_reg currently reads:  0b 1010   (BOTH pending!)
+
+    You ONLY want to clear Bit 3 (USB packet):
+      RIGHT way:  write(irq_reg, 0b 1000)   (1 clears Bit 3; 0 leaves Bit 1 ALIVE!)
+                  hardware becomes: 0b 0010 (Bit 1 STILL pending for timer driver!)
+
+      WRONG way (RMW `reg |= BIT(3)`!):
+        1. CPU reads irq_reg     -> gets 0b 1010  (Bit 1 IS ALSO 1!)
+        2. CPU ORs with 0b 1000  -> still 0b 1010!
+        3. CPU writes 0b 1010    -> 1s in BOTH Bit 3 AND Bit 1!
+        4. Hardware clears BOTH  -> 0b 0000  (TIMER INTERRUPT SILENTLY LOST FOREVER!)
+  ```
+  *That single bug causes real-world hangs in Qualcomm/embedded drivers — and gets asked in nearly
+  every kernel driver interview!*
+
+### Quick 3-Question Check to Wrap Core Phase 4 (`12/14`!) `[VERIFIED!]`
+1. Why should you **never** Read-Modify-Write (`reg |= BIT(3)`) on a **`W1C`** interrupt register?
+   > *because we don't have to zero it, we have to write 1 there then it get's 0 bu hardware.*
+   > **RIGHT!** Interview punchline to keep in your pocket: because RMW *reads* the register first,
+   > any **other** pending `1` bit (like Bit 1 timer!) gets written back as `1` too — **silently
+   > clearing unrelated interrupts forever!** Always write *just* `write(irq_reg, BIT(3))` (`0`s
+   > leave other bits untouched).
+2. Which bus (**`UART`**, **`I2C`**, or **`SPI`**) has a **`CS`** wire and runs fastest — and which
+   uses **7-bit addresses** on `SDA`/`SCL`?
+   > *SPI has CS, I2C uses SDA/SLC*
+   > **100% RIGHT!** (`SCL` = Serial Clock Line; `SPI` = 4-wire `SCLK`/`MOSI`/`MISO`/`CS`, fastest
+   > full-duplex; `I2C` = 2-wire `SDA`/`SCL` open-drain with 7-bit addresses!)
+3. Why does **`ssh`** handle `Ctrl+C`, arrow keys, and `vi` cleanly while raw **`nc 10.0.0.1 1337`**
+   doesn't?
+   > *raw nc takes raw bytes, ssh puts a pty between keyboard and the app, that act's as a sort of filter*
+   > **100% RIGHT!** Linux's `termios` line discipline inside the `PTY` turns `0x03` into `SIGINT`,
+   > handles echo/Backspace, and tells `vi`/`top` your terminal `rows x cols`!
+
+---
+
 ## Live Discoveries & Gotchas
 - **Lab 4.1 (`usb_ncm.c` — FIRST USB CDC-NCM Boot!) `[DONE — FIRST TRY!!]`:**
   - Arch laptop enumerated `/sys/bus/usb/devices/1-1/product: Sweetin Minimal OS` and created
@@ -409,6 +588,38 @@ in! Just **4 crisp TODOs**: `htons16()`, `start_tcp_server()`, `cmd_dmesg()`, an
     `SIOCSIFFLAGS` (`IFF_UP | IFF_RUNNING` = turn it ON!).
   - *(You'll reuse `ioctl()` for OLED DRM in Phase 8, `/dev/sweetring` in Phase 11, and Binder in
     Phase 14!)*
+- **Q: Are Device Trees a strict pass/fail check? (Why is `nq-nci` in `sweetin`?)**
+  **A:** **No!** A DT node is a *"try probing here"* hint! If `probe()` pokes `i2c-0` `0x28`, gets
+  no ACK (India `sweetin` lacks the NFC chip), and returns `-ENODEV`/`-EIO`, Linux logs it and
+  keeps booting — letting one shared DT serve Global `sweet` + India `sweetin` (and FocalTech vs
+  Goodix touch!). Only critical nodes (RAM, `GICv3`, `ufshc`) halt boot if wrong.
 
-## Key Takeaways (Updated as Phase 4 Progresses)
-*(Will distill each lab's proof right here!)*
+## Key Takeaways (`Phase 4 COMPLETE — 12/14 core!`)
+- **`configfs` flips `sysfs` upside down:** userspace creates live kernel USB devices (`idVendor`,
+  `strings/0x409`, `functions/*`, `configs/c.1` symlinks, `UDC=a600000.dwc3`). Composite USB gadgets
+  (`NCM` + `HID` + `MASS_STORAGE` on one cable!) are just extra `functions/` dirs symlinked into
+  `configs/c.1/`.
+- **USB networking from zero `libc` (`usb_ncm.c`, `5,208` B):** private unicast MAC starts with
+  `02` (`0b0000_0010`), and a dummy `AF_INET` `SOCK_DGRAM` fd + 3 `ioctl()`s (`SIOCSIFADDR`,
+  `SIOCSIFNETMASK`, `SIOCSIFFLAGS`) bring `usb0` UP at `10.0.0.1/24` -> **`ping` `2.55–5.82 ms`**!
+  *(Arch tip: `sudo nmcli dev set <IFACE> managed no` stops NetworkManager wiping `10.0.0.2/24`!)*
+- **`sweetsh.c` (`:1337`) + `put_exec.py` + `sweetdash.c` (`:8080`):** live TCP shell, `dmesg` via
+  `SYS_syslog(116)` (defeated `PM6150` wiping `ramoops`!), **`bootloader`** via
+  `LINUX_REBOOT_CMD_RESTART2` (`0xa1b2c3d4`, `"bootloader"`), `< 1s` RAM upload/exec, and dark-mode
+  HTTP/1.1 telemetry dashboard with zero `libc`/JS! (Squashed `htons16` stack-ptr & `-EPIPE` bugs!)
+- **Static `"hello\n"` showdown (`GCC 16.2` + `musl-1.2.6` + `BusyBox 1.37.0`):**
+  `hello_raw` **`1,304` B** vs `hello_musl` **`67,008` B** vs `hello_glibc` **`532,368` B**.
+  Stripped static `BusyBox` = **`1,378,192` B (`1.4M`)** packing **`396` applets** via `argv[0]`!
+  *(GCC 16 fixes: `-fno-link-libatomic`, `-std=gnu11`, kernel headers, `CONFIG_SHA1_HWACCEL=n`.)*
+- **`F_HID` keyboard (`/dev/hidg0`):** write 63-byte `report_desc` with `write_bytes` (has `0x00`!),
+  send 8-byte Key DOWN + all-zero Key UP reports (`hid_type` typed into `bash`; edge-triggered
+  `udc/state == "configured"` auto-ran `hid_party` on plug-in!).
+- **`F_MASS_STORAGE` & Phase 16 lifesaver:** 16 MiB `/tmp/disk.img` (`SYS_ftruncate = 46`) exposed
+  as `/dev/sda` (`File-Stor Gadget`). Arch's `mkfs.ext4` enables **`orphan_file` (`0x10000`, Linux
+  `5.15+`)** — **always pass `-O ^orphan_file`** for `sweetin`'s `4.14` kernel! Simultaneous mount
+  proved **RAM page-cache incoherency** (`second.txt` invisible to `PEAK OS`) — why Android uses MTP!
+- **Buses, DT, `PTY` & `W1C` (`4.B`/`4.C`):** `UART` (2-wire async), `I2C` (2-wire `SDA`/`SCL`,
+  7-bit addr — saw `sweetin` `i2c-0..3`, empty `0-0028 nq-nci` vs `2-0028 wl2866d`!), `SPI` (4-wire
+  `CS`, fastest full-duplex), `PCIe`, `USB`. DT = probe hint (not strict check). `PTY`/`termios`
+  powers `ssh` `Ctrl+C`/window size. **`W1C` rule:** never RMW — write *only* the bit(s) to clear!
+- **Parked (optional/advanced):** `Lab 4.7` (`F_FS` mini-`adbd`) & `Lab 4.8` (`F_MIDI`/`UAC2`/`UVC`).
