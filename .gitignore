@@ -12,6 +12,7 @@ school/phase-00-lab-setup/backups/
 *.cpio
 *.cpio.gz
 *.tar.gz
+*.tar.bz2
 *.tar.xz
 *.tar.zst
 
@@ -48,3 +49,10 @@ portfolio/
 
 # Extracted large boot.img payloads (Lab 2.1+)
 school/phase-02-boot-chain-dtb-ramoops/ref/
+
+# Lab 4.4 musl / BusyBox source trees & build artifacts
+school/phase-04-usb-gadget-configfs/musl-src/
+school/phase-04-usb-gadget-configfs/busybox-src/
+school/phase-04-usb-gadget-configfs/sysroot/
+school/phase-04-usb-gadget-configfs/rootfs/
+school/phase-04-usb-gadget-configfs/hello_glibc

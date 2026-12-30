@@ -13,14 +13,14 @@
 
 ## Live Resume State (Update at the End of Every Session!)
 
-- **Current Phase:** `Phase 4 — USB-C Gadget Engineering (configfs, NCM Shell, FunctionFS, HID, Storage)` (`3/14`)
-- **Next Action:** After lunch -> spin out flagship **`sweetos` (`peakos`)** public repo (optional!) or jump into **Lab 4.4 (`musl` + `BusyBox`)** / **Lab 4.5 (`F_HID` USB keyboard!)**!
+- **Current Phase:** `Phase 4 — USB-C Gadget Engineering (configfs, NCM Shell, FunctionFS, HID, Storage)` (`9/14` — ALL 4 mastery checkpoints + Labs 4.1–4.5 DONE!)
+- **Next Action:** **Lab 4.6 (`F_MASS_STORAGE`)** + **`4.B` (buses/TTY)** + **`4.C` (datasheets/`I2C`/`SPI`)** -> wrap Phase 4 -> spin out flagship **`peakos`/`sweetos`** repo -> **Phase 5**!
 - **Active Kernel on Phone:** `4.14.357-openela-dvstrg-kns-g7a173ea96171` (prebuilt LineageOS 23.2 / KernelSU Next)
 - **Custom Kernel Built Yet?:** `No` (planned in Phase 10, target **Feb 9–18**)
-- **Pace Status (Target: Mar 31, 2027):** **`AHEAD`!!** (**`PEAK OS` has USB-C Ethernet, `:1337` TCP shell, `< 1s` `put_exec.py`, `bootloader`, AND live `:8080` HTTP dashboard — `< 24 KiB` total!!** `4.5` free days left incl. Sun Jan 3!)
-- **Total Logged Hours:** `~24 hrs` (Sessions 1–13) / `~200 hrs` target
-- **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (`peakos> bootloader` now jumps straight to `fastboot` in ~2s! Always `fastboot boot` RAM-only!). Also run `sudo nmcli dev set enp0s20f0u1 managed no` before `ip addr add 10.0.0.2/24`!
-- **Last Completed Lab:** **Lab 4.1 (`usb_ncm`, `2.55 ms`!) + Lab 4.2 (`sweetsh` + `put_exec.py` + `bootloader`!) + Lab 4.3 (`sweetdash` `:8080` live!)**
+- **Pace Status (Target: Mar 31, 2027):** **`AHEAD`!!** (**Full day ahead of schedule!** `PEAK OS` has `configfs` composite `NCM`+`HID`, `sweetsh`, `sweetdash`, `musl-1.2.6`, `BusyBox 1.37.0`, AND auto-triggered `hid_party`!! `4` free days left: Dec 31–Jan 3!)
+- **Total Logged Hours:** `~27.5 hrs` (Sessions 1–14) / `~200 hrs` target
+- **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (`peakos> bootloader` jumps straight to `fastboot` in ~2s; strictly `fastboot boot` RAM-only!). Remember `sudo nmcli dev set enp0s20f0u* managed no` before `ip addr add 10.0.0.2/24`!
+- **Last Completed Lab:** **Lab 4.4 (`musl-1.2.6` + `BusyBox 1.37.0`, `396` applets!) + Lab 4.5 (`F_HID` keyboard + auto `hid_party`!)**
 
 ---
 
@@ -33,7 +33,7 @@
 | **Dec 22–24** *(pre-sprint)* | Phase 0 + Phase 1 (Labs 1.1–1.4) | ~4 | ~3.5 | `[~]` | Setup + Phase 0 done, Phase 1 `5/13` |
 | **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1B** (`bitops.h`, C gauntlet) + **Phase 1.5** (ARM64 asm!) + **Phase 2** | ~16 | ~10.5 | `[x]` | **ALL 4 DONE + `minilib` LIVE by Dec 28 PM!** |
 | **Dec 27–28** *(chhuti D3–D4)* | **Phase 3** (Pure-C PID 1 booted on `sweetin`!) | ~10 | ~6.5 | `[x]` | **DONE Dec 29 PM!** (SOS + `devscan` + `procs_lab` + `sysinfo`!) |
-| **Dec 29–31** *(chhuti D5–D7)* | **Phase 4** (USB-C NCM shell, HTTP, `musl`/BusyBox) | ~14 | ~3.5 | `[~]` | **Labs 4.1–4.3 DONE Dec 30 lunch!** (`sweetos` milestone!) |
+| **Dec 29–31** *(chhuti D5–D7)* | **Phase 4** (USB-C NCM shell, HTTP, `musl`/BusyBox) | ~14 | ~7.0 | `[~]` | **Labs 4.1–4.5 (`9/14`) DONE Dec 30 PM — FULL DAY AHEAD!** |
 | **Jan 1–3** *(chhuti D8–D10, incl. Sun!)* | **Phase 5** (VM/CoW/`pagemap`/caches/`sweetalloc` — + buffer / Alpine trophy!) | ~12 | — | `[ ]` | Bonus free Sunday before office! |
 | **Jan 4–12** *(office)* | **Phase 6** (Sched, IRQs/GICv3, barriers, futex) | ~14 | — | `[ ]` | |
 | **Jan 13–21** *(office)* | **Phase 7** (VFS, `ext4`, `epoll`, **Alpine Lab 16.3!**) | ~14 | — | `[ ]` | |
@@ -61,7 +61,7 @@
 | **1.5** | ARM64 Assembly Crash Course (`x86-64` -> `AArch64` Bridge) | `[x]` Done | 7 / 7 |
 | **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[x]` Done | 11 / 11 |
 | **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[x]` Done | 9 / 10 |
-| **4** | USB-C Gadget Engineering (`configfs`, NCM, FunctionFS, HID, Storage) | `[~]` In Progress | 3 / 14 |
+| **4** | USB-C Gadget Engineering (`configfs`, NCM, FunctionFS, HID, Storage) | `[~]` In Progress | 9 / 14 |
 | **5** | Memory Management & ARM64 39-Bit Virtual Memory Internals | `[ ]` Not Started | 0 / 14 |
 | **6** | Scheduling, Interrupts, Concurrency & ARM64 Multicore Architecture | `[ ]` Not Started | 0 / 14 |
 | **7** | Filesystems, Block I/O, UFS Storage & Persistent Rootfs | `[ ]` Not Started | 0 / 13 |
@@ -215,17 +215,17 @@
 - [x] **Lab 4.1** — Live USB CDC-NCM ping between Arch laptop & SweetOS (`a600000.dwc3`) `[SAFE-RAM]`
 - [x] **Lab 4.2** — Custom remote TCP shell server in pure C (`sweetsh` + file upload/exec) `[SAFE-RAM]`
 - [x] **Lab 4.3** — Live HTTP/1.1 kernel telemetry dashboard (zero libraries, port `8080`) `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweetos]`**
-- [ ] **Lab 4.4** — Cross-compile static `musl` + `BusyBox` (and optional `dropbear` SSH) `[SAFE-RAM]`
-- [ ] **Lab 4.5** — Composite USB gadget: NCM + HID Keyboard/Mouse (`F_HID`, `/dev/hidg0`) `[SAFE-RAM]`
+- [x] **Lab 4.4** — Cross-compile static `musl` + `BusyBox` (and optional `dropbear` SSH) `[SAFE-RAM]`
+- [x] **Lab 4.5** — Composite USB gadget: NCM + HID Keyboard/Mouse (`F_HID`, `/dev/hidg0`) `[SAFE-RAM]`
 - [ ] **Lab 4.6** — Virtual USB flash drive (`F_MASS_STORAGE`) + incoherency failure mode `[SAFE-RAM]`
 - [ ] **Lab 4.7** — Miniature `adbd` over FunctionFS (`F_FS`) `[ADVANCED]` `[SAFE-RAM]`
 - [ ] **Lab 4.8** — Bonus gadgets (`F_MIDI`, `F_UAC2`, `F_UVC`) `[OPTIONAL]`
 - [ ] **4.C** — *(BSP Career Drill)* Reading datasheet register maps (RO/RW/W1C/RMW) + `I2C`/`SPI`/`UART` protocol basics
 - **Mastery Checkpoints:**
-  - [ ] Bring up USB CDC-NCM from pure C PID 1 & connect over USB-C
-  - [ ] `sweetsh` can upload & run new ARM64 binaries in RAM in < 1 second
-  - [ ] Understand USB descriptors, composite gadgets, `configfs`, and `UDC` binding
-  - [ ] Built at least one non-Ethernet USB personality (`F_HID`, `F_MASS_STORAGE`, or `F_FS`)
+  - [x] Bring up USB CDC-NCM from pure C PID 1 & connect over USB-C
+  - [x] `sweetsh` can upload & run new ARM64 binaries in RAM in < 1 second
+  - [x] Understand USB descriptors, composite gadgets, `configfs`, and `UDC` binding
+  - [x] Built at least one non-Ethernet USB personality (`F_HID`, `F_MASS_STORAGE`, or `F_FS`)
 
 ### Phase 5 — Memory Management & ARM64 39-Bit Virtual Memory Internals
 > Folder: `school/phase-05-virtual-memory/` · Whiteboard: `BOARD.md`
@@ -495,6 +495,10 @@
 ---
 
 ## Session Log (Newest at Top)
+
+### 2026-12-30 — Session 14 (Holiday Day 6 Afternoon: `musl` + `BusyBox` + `F_HID` Party!!)
+- **What we did:** Crushed **Labs 4.4–4.5 + all 4 Phase 4 mastery checkpoints (`9/14`!)**! Cross-compiled **`musl-1.2.6`** (caught GCC 16.2 `-latomic_asneeded` -> `-fno-link-libatomic` in `aarch64-musl-gcc` wrapper + symlinked `/usr/aarch64-linux-gnu/include/{linux,asm,asm-generic,mtd}`!). Measured 3-way `"hello"` showdown: **`minilib` `1,304` B vs `musl` `67,008` B vs `glibc` `532,368` B**! Built static **`BusyBox 1.37.0`** (**`1.4M`**, **`396` applets** — squashed `sha1_process_block64_shaNI` + `CONFIG_TC`!), wrote `mkrootfs.py` (`cpio S_IFLNK` symlinks!), booted `PEAK OS` PID 1 + `BusyBox sh` (`ip addr`, `rm /bin/ls` -> `/bin/busybox ls` proved!). Created `/home/pk/sweet_commands.md` cheat-sheet. Added **composite `NCM` + `HID` keyboard** (`63`-byte `report_desc` via `write_bytes` for `0x00` bytes! + `create_hidg0_node()`!). Wrote first `musl` app **`hid_type.c`** (squashed `*mod` output param, `down[2]`, `usleep(20000)`!) -> typed `hello from PEAK OS!\n` straight into Arch `bash`! Built **`hid_party.c`** + edge-triggered `start_hid_watcher()` polling `/sys/class/udc/a600000.dwc3/state == "configured"` -> **phone auto-typed `"Let's get this party started!"` & cycled `Super+1..9` × 3 on plug-in!** Recorded video for LinkedIn! Appended 6 Anki cards (`93` total).
+- **Next:** **Lab 4.6 (`F_MASS_STORAGE`)** + **`4.B`** + **`4.C`** (~45 min!) -> **Phase 4 COMPLETE -> spin out `peakos`/`sweetos` repo -> Phase 5!**
 
 ### 2026-12-30 — Session 13 (Holiday Day 6 Morning: `PEAK OS` USB-C + Shell + HTTP `:8080`!!)
 - **What we did:** Crushed **Phase 4 Labs 4.1–4.3 (`3/14`)** in one epic morning! Built **`usb_ncm.c`** (`5,216` B, zero `libc`, zero `ip`!) — mounted `configfs`, built `"PEAK OS"` `ncm.usb0` gadget bound to `a600000.dwc3`, configured `usb0` = `10.0.0.1/24` via dummy UDP socket + 3 `ioctl()`s (`SIOCSIFADDR`, `SIOCSIFNETMASK`, `SIOCSIFFLAGS`), and got **`ping -c 10 10.0.0.1` = `2.55–5.82 ms` FIRST TRY**! Caught NetworkManager wiping `10.0.0.2/24` (`nmcli dev set ... managed no`), `configfs` per-attribute files (`-EISDIR`), and `fd <= 0` -> `fd < 0`! Built **`sweetsh.c`** (`14,304` B, `:1337` TCP shell + `dmesg` via `SYS_syslog(116)` + `put`/`exec` + **`bootloader`** `0xa1b2c3d4` straight to `fastboot`!) — squashed `htons16` `(u16)n` stack-pointer bug and hilarious **`cat dev/zero` `-EPIPE` hang**! Built **`put_exec.py`** (`< 1s` upload/exec — ran Phase 3 `sysinfo_probe` inside `PEAK OS`!). Built **`sweetdash.c`** (`9,888` B, dark-mode HTTP/1.1 dashboard at `http://10.0.0.1:8080` + `/api/stats` JSON + `/stop`!) — zero nginx/Python/JS! Appended 6 Anki cards (`87` total).

@@ -68,12 +68,58 @@ static void sleep_ms(i64 ms) {
     m_nanosleep(&ts, NULL);
 }
 
-static i64 write_file(const char *path, const char *val) {
+static i64 write_bytes(const char *path, const void *buf, usize len) {
     i64 fd = m_openat(AT_FDCWD, path, O_WRONLY, 0);
     if (fd < 0) return fd;
-    i64 n = m_write((int)fd, val, m_strlen(val));
+    i64 n = m_write((int)fd, buf, len);
     m_close((int)fd);
     return n;
+}
+
+static i64 write_file(const char *path, const char *val) {
+    return write_bytes(path, val, m_strlen(val));
+}
+
+/* Standard 63-byte USB HID Boot Keyboard Report Descriptor (HID 1.11 Appendix B.1) */
+static const u8 g_kbd_report_desc[63] = {
+    0x05, 0x01, 0x09, 0x06, 0xa1, 0x01,
+    0x05, 0x07, 0x19, 0xe0, 0x29, 0xe7,
+    0x15, 0x00, 0x25, 0x01, 0x75, 0x01, 0x95, 0x08, 0x81, 0x02,
+    0x95, 0x01, 0x75, 0x08, 0x81, 0x03,
+    0x95, 0x05, 0x75, 0x01, 0x05, 0x08, 0x19, 0x01, 0x29, 0x05, 0x91, 0x02,
+    0x95, 0x01, 0x75, 0x03, 0x91, 0x03,
+    0x95, 0x06, 0x75, 0x08, 0x15, 0x00, 0x25, 0x65,
+    0x05, 0x07, 0x19, 0x00, 0x29, 0x65, 0x81, 0x00,
+    0xc0
+};
+
+static inline u64 makedev_new(u64 maj, u64 min) {
+    return (min & 0xffULL) | ((maj & 0xfffULL) << 8)
+         | ((min & ~0xffULL) << 12) | ((maj & ~0xfffULL) << 32);
+}
+
+static void create_hidg0_node(void) {
+    char buf[32];
+    for (int i = 0; i < 50; i++) {
+        i64 fd = m_openat(AT_FDCWD, "/sys/class/hidg/hidg0/dev", O_RDONLY, 0);
+        if (fd >= 0) {
+            i64 n = m_read((int)fd, buf, sizeof(buf) - 1);
+            m_close((int)fd);
+            if (n > 0) {
+                buf[n] = '\0';
+                u64 maj = 0, min = 0;
+                char *p = buf;
+                while (*p >= '0' && *p <= '9') { maj = maj * 10 + (u64)(*p - '0'); p++; }
+                if (*p == ':') {
+                    p++;
+                    while (*p >= '0' && *p <= '9') { min = min * 10 + (u64)(*p - '0'); p++; }
+                    m_mknodat(AT_FDCWD, "/dev/hidg0", S_IFCHR | 0600, makedev_new(maj, min));
+                }
+            }
+            return;
+        }
+        sleep_ms(100);
+    }
 }
 
 static void blink_n(int n, i64 on_ms, i64 off_ms) {
@@ -123,6 +169,16 @@ static i64 setup_usb_ncm(void) {
 
     m_symlinkat(GADGET "/functions/ncm.usb0", AT_FDCWD,
                 GADGET "/configs/c.1/ncm.usb0");
+
+    /* Lab 4.5: Composite HID Keyboard right alongside NCM Ethernet! */
+    m_mkdirat(AT_FDCWD, GADGET "/functions/hid.usb0", 0755);
+    write_file(GADGET "/functions/hid.usb0/protocol", "1\n");
+    write_file(GADGET "/functions/hid.usb0/subclass", "1\n");
+    write_file(GADGET "/functions/hid.usb0/report_length", "8\n");
+    write_bytes(GADGET "/functions/hid.usb0/report_desc", g_kbd_report_desc, sizeof(g_kbd_report_desc));
+    m_symlinkat(GADGET "/functions/hid.usb0", AT_FDCWD,
+                GADGET "/configs/c.1/hid.usb0");
+
     return write_file(GADGET "/UDC", "a600000.dwc3\n");
 }
 
@@ -146,6 +202,40 @@ static int net_if_config(const char *ifname, u32 ip, u32 mask) {
     m_ioctl((int)s, SIOCSIFFLAGS, (u64)&ifr);
     m_close((int)s);
     return 0;
+}
+
+static void start_hid_watcher(void) {
+    if (m_clone(SIGCHLD, 0, 0, 0, 0) != 0) return;
+
+    /* Background child: watch UDC state for (!configured -> "configured") edge! */
+    int prev_cfg = 0;
+    char st_buf[32];
+    for (;;) {
+        int is_cfg = 0;
+        i64 fd = m_openat(AT_FDCWD, "/sys/class/udc/a600000.dwc3/state", O_RDONLY, 0);
+        if (fd >= 0) {
+            i64 n = m_read((int)fd, st_buf, sizeof(st_buf) - 1);
+            m_close((int)fd);
+            if (n > 0) {
+                st_buf[n] = '\0';
+                is_cfg = (m_strncmp(st_buf, "configured", 10) == 0);
+            }
+        }
+        if (is_cfg && !prev_cfg) {
+            i64 p = m_clone(SIGCHLD, 0, 0, 0, 0);
+            if (p == 0) {
+                char *argv[] = { "/bin/hid_party", NULL };
+                char *envp[] = { NULL };
+                m_execve("/bin/hid_party", argv, envp);
+                m_exit(127);
+            } else if (p > 0) {
+                int st = 0;
+                m_wait4((int)p, &st, 0, NULL);
+            }
+        }
+        prev_cfg = is_cfg;
+        sleep_ms(250);
+    }
 }
 
 static int wait_for_iface(const char *sys_path) {
@@ -282,14 +372,15 @@ Hint:
 static void cmd_exec(int cfd, const char *path) {
 	i64 pid = m_clone(SIGCHLD, 0, 0, 0, 0);
 	if (pid == 0){
+		sys3(SYS_dup3, cfd, 0, 0);
 		sys3(SYS_dup3, cfd, 1, 0);
 		sys3(SYS_dup3, cfd, 2, 0);
 		char *argv[] = { (char *)path, NULL };
-		char *envp[] = { NULL };
+		char *envp[] = { "PATH=/bin:/sbin:/usr/bin:/usr/sbin", "HOME=/root", "TERM=xterm", NULL };
 		m_execve(path, argv, envp);
 		m_printf(cfd, "execve %s failed\n", path);
 		m_exit(127);
-	} else {
+	} else if (pid > 0) {
 		int st = 0;
 		m_wait4((int)pid, &st, 0, NULL);
 		m_printf(cfd, "[exit code=%d sig=%d]\n", (st >> 8) & 0xff, st & 0x7f);
@@ -349,8 +440,10 @@ static void handle_client(int cfd) {
         if (m_strcmp(line, "help") == 0) {
             m_printf(cfd,
                 "help | uname | ps | ls <dir> | cat <file> | write <file> <text>\n"
-                "dmesg | mem | cpu | temp | put <path> <len> | exec <path>\n"
+                "dmesg | mem | cpu | temp | put <path> <len> | exec <path> | sh\n"
                 "reboot | poweroff | bootloader | panic | quit\n");
+        } else if (m_strcmp(line, "sh") == 0) {
+            cmd_exec(cfd, "/bin/sh");
         } else if (m_strcmp(line, "quit") == 0 || m_strcmp(line, "exit") == 0) {
             break;
         } else if (m_strcmp(line, "uname") == 0) {
@@ -443,6 +536,8 @@ int app_main(int argc, char **argv, char **envp) {
     blink_n(2, 120, 120);
 
     net_if_config("lo", ip4_be(127, 0, 0, 1), ip4_be(255, 0, 0, 0));
+    create_hidg0_node();
+    start_hid_watcher();
     if (wait_for_iface("/sys/class/net/usb0") != 0 ||
         net_if_config("usb0", ip4_be(10, 0, 0, 1), ip4_be(255, 255, 255, 0)) != 0) {
         for (;;) { blink_n(2, 60, 60); sleep_ms(400); }

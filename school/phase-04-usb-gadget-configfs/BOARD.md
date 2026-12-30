@@ -1,7 +1,7 @@
 # Phase 4 — USB-C Gadget Engineering (`configfs`, NCM Shell, FunctionFS, HID, Storage) (BOARD)
 
-> **Status:** In Progress (`3/14` — Labs 4.1–4.3 DONE!! Flagship `sweetos`/`peakos` milestone!) ·
-> **Current Lab:** Lab 4.4 (`musl` + `BusyBox`) / Lab 4.5 (`F_HID` keyboard!) ·
+> **Status:** In Progress (`5/14` — Labs 4.1–4.5 ALL DONE!! Composite `NCM`+`HID` LIVE!) ·
+> **Current Lab:** Lab 4.6 (`F_MASS_STORAGE` USB flash drive!) + `4.B`/`4.C` ·
 > **Updated:** 2026-12-30
 > **CRITICAL SAFETY:** Broken physical Volume Up/Down keys -> **STRICTLY `fastboot boot` (RAM-only)!**
 > **NEVER** run `fastboot flash boot` or `fastboot flash recovery`!
@@ -130,6 +130,122 @@ OFF (`DOWN`). Without `ip` or `ifconfig`, pure C uses **one dummy UDP socket + 3
 4 tiny TODOs (`write_file`, `ip4_be`, `setup_usb_ncm`, `net_if_config`) reusing `minilib.h`!
 Stays alive blinking 1×/2s so Arch can configure `10.0.0.2/24` and run **`ping -c 10 10.0.0.1`**!
 
+---
+
+## Lab 4.4 — Static `musl` + `BusyBox` Inside `PEAK OS`! `[DONE!]`
+
+### (a) Real-World Problem & Context FIRST — Why Add `musl` + `BusyBox`?
+Up to now, every `PEAK OS` tool (`usb_ncm`, `sweetsh`, `sweetdash`, `devscan`) used our tiny
+hand-rolled **`minilib.h`** — awesome for understanding every raw `svc #0` syscall!
+Wait: once we hit **Phases 5–16** (caches, `pthread`s, `epoll`, `nl80211`, raw eBPF, containers),
+writing `malloc`, `pthread_create`, `fopen`, `getopt`, and `printf("%f")` by hand every time would
+slow us down!
+
+Enter two legends of embedded Linux:
+1. **`musl libc`:** A tiny, clean, standards-compliant C library specifically engineered for
+   **static linking** (unlike `glibc`, which hates static linking and drags in megabytes!). Gives
+   us full C (`printf`, `malloc`, `pthread`, `fopen`, `socket`, `getaddrinfo`) in tiny standalone
+   binaries that run on **any** ARM64 Linux kernel!
+2. **`BusyBox`:** The Swiss Army Knife of embedded Linux — **hundreds of Unix commands** (`sh`, `ls`,
+   `vi`, `top`, `cat`, `mount`, `ip`, `nc`, `hexdump`, `ps`, `httpd`, `telnetd`!) compiled into
+   **ONE single ~1–1.5 MiB static binary!**
+
+### (b) Plain Step-by-Step Walkthrough — The `argv[0]` Multi-Call Trick!
+How can *one* file (`/bin/busybox`) pretend to be `ls`, `vi`, `sh`, `cat`, AND `mount`?!
+```text
+  /bin/ls    ---> symlink ---> /bin/busybox
+  /bin/cat   ---> symlink ---> /bin/busybox
+  /bin/sh    ---> symlink ---> /bin/busybox
+  /bin/vi    ---> symlink ---> /bin/busybox
+```
+When you run `ls`, the kernel executes `/bin/busybox` — **passing `"ls"` as `argv[0]`!**
+Inside `BusyBox`'s `main()`, it literally checks `if (strcmp(basename(argv[0]), "ls") == 0)` and
+jumps straight to `ls_main(argc, argv)`! (And **we still keep our own `PEAK OS` binary as PID 1**,
+spawning BusyBox `sh` or `telnetd` as children!)
+
+*(Toolchain reality check verified on this laptop: Arch doesn't have `aarch64` `compiler-rt` or
+`aarch64-linux-gnu-gcc` installed yet. Installing **`aarch64-linux-gnu-gcc`** gives us `libgcc.a`
+so we can cross-compile **real `musl` + real `BusyBox`** cleanly from source!)*
+
+### (c) Prediction Box `[VERIFIED!]`
+1. Rank these 3 versions of a tiny `"hello world"` ARM64 binary from **smallest to largest**:
+   - **(A)** freestanding `minilib.h` (`hello_raw`)
+   - **(B)** statically linked **`musl`** `printf("hello\n")`
+   - **(C)** statically linked **`glibc`** `printf("hello\n")`
+   > `A B C` — **100% RIGHT! Exact measured sizes on `sweetin` host:**
+   > - `hello_raw` (`minilib.h`): **`1,304` B (`1.3K`)**
+   > - `hello_musl` (`musl-1.2.6`): **`67,008` B (`66K`)** (**`51.4×` `minilib`**!)
+   > - `hello_glibc` (`glibc-2.44`): **`532,368` B (`520K`)** (**`7.9×` `musl`**, **`408×` `minilib`**!)
+2. Roughly how big will our static ARM64 **`BusyBox`** binary (with `sh`, `ls`, `vi`, `top`, `ip`,
+   `cat`, `mount`, `nc`, `hexdump`, ...) be? (`~50 KiB`, `~1.5 MiB`, or `~30 MiB`?)
+   > *you already told me ~1.5 MB* — **Exact measured size: `1.4M` stripped static ARM64!**
+3. If we delete the symlink `/bin/ls -> /bin/busybox`, does `ls` stop working — and can you STILL
+   run it directly by typing `/bin/busybox ls`?
+   > *yes we can* — **100% RIGHT!** If `argv[0]` is `"busybox"`, it inspects `argv[1]` (`"ls"`)!
+
+### (d) Build Gotchas Caught & Solved (`GCC 16.2` + `musl-1.2.6` + `BusyBox 1.37.0`)
+- **GCC 16.2 `-latomic_asneeded`:** added `-fno-link-libatomic` to `sysroot/bin/aarch64-musl-gcc`!
+- **Missing kernel headers in `musl` sysroot:** symlinked `/usr/aarch64-linux-gnu/include/{linux,asm,asm-generic,mtd}` into `sysroot/include/`!
+- **BusyBox 1.37.0 `sha1_process_block64_shaNI` bug:** disabled `CONFIG_SHA1_HWACCEL` & `CONFIG_SHA256_HWACCEL` (plus `CONFIG_TC`, `CONFIG_FEATURE_UTMP`, `CONFIG_FEATURE_WTMP`, `-std=gnu11`)!
+- **LIVE INSIDE `PEAK OS` (`test-boot-v4.img`):** `init` = `14,592` B `sweetsh`, `bin/busybox` =
+  `1,378,192` B (`1.4M`, 24 symlinks via `cpio S_IFLNK`). `peakos> sh` -> `ls` -> `exit` returned
+  **`[exit code=0 sig=0]`** FIRST TRY! Verified **`396` applets** (`busybox --list | wc -l`),
+  `usb0` `10.0.0.1/24` `LOWER_UP` (`02:11:22:33:44:55`) via `ip addr`, and **`rm /bin/ls` -> `ls: not
+  found` -> `/bin/busybox ls` works** (`argv[0]` trick proved live!).
+
+## Lab 4.5 — Composite USB Gadget: `NCM` + `HID` Keyboard (`/dev/hidg0`)! `[DONE — FIRST TRY!!]`
+
+### (a) Real-World Problem & Context FIRST — One Cable, TWO Hardware Devices!
+Have you ever wondered how a single USB-C dock or webcam can be a camera + microphone + hub all at
+once? That's a **USB Composite Device** — one `idVendor:idProduct` exposing **multiple functions**
+inside `configs/c.1/`.
+
+With **`CONFIG_USB_CONFIGFS_F_HID=y`** enabled on `sweetin`, adding **`functions/hid.usb0`** + a
+second symlink inside `configs/c.1/` turns **`PEAK OS`** into **BOTH** an Ethernet card (`usb0`)
+**AND** a real hardware **USB Keyboard (`/dev/hidg0`)** — simultaneously on the exact same cable!
+
+### (b) Plain Step-by-Step Walkthrough — What Is an 8-Byte USB HID Report?
+1. In `configfs`, we create `functions/hid.usb0`:
+   - `protocol = "1"` (Keyboard; `2` = Mouse!)
+   - `subclass = "1"` (Boot interface — works even in BIOS/UEFI!)
+   - `report_length = "8"` (every keypress message is **exactly 8 bytes**!)
+   - `report_desc` = standard **63-byte binary schema** telling the laptop *"expect 1 modifier byte,
+     1 reserved byte, and 6 simultaneous keycode slots!"*
+2. Symlink `functions/hid.usb0 -> configs/c.1/hid.usb0` (right next to `ncm.usb0`!).
+3. Because **`CONFIG_DEVTMPFS=n`**, `/dev/hidg0` doesn't auto-appear — we read `MAJOR:MINOR` from
+   `/sys/class/hidg/hidg0/dev` (just like `devscan.c`!) and call `mknodat("/dev/hidg0", ...)`.
+4. **Writing an 8-byte key report to `/dev/hidg0`:**
+   ```text
+     Byte 0:   Modifier bits (0x01=LCtrl, 0x02=LShift, 0x04=LAlt, 0x08=LMeta/Super)
+     Byte 1:   Reserved      (always 0x00)
+     Byte 2..7: Up to 6 USB HID keycodes pressed AT ONCE!
+                ('a'=0x04, 'b'=0x05, ..., 'z'=0x1d, '1'=0x1e, Enter=0x28, Space=0x2c)
+   ```
+   *(Notice `'a'` is **`0x04`**, NOT ASCII `0x61` — USB keyboards send physical key positions!)*
+   Each tap sends **two** 8-byte writes:
+   - **Key DOWN:** `[mod, 0x00, keycode, 0, 0, 0, 0, 0]`
+   - **Key UP:**   `[0,   0,    0,       0, 0, 0, 0, 0]`
+
+### (c) Prediction Box `[VERIFIED!]`
+1. What happens on your Arch laptop if you send `[0x00, 0x00, 0x04, 0, 0, 0, 0, 0]` (`'a'` DOWN)
+   and **forget** to send the all-zero **Key UP** report right after?
+   > *Laptop will think i am longpressing a* — **100% RIGHT!** (`aaaaaaaaaaaaaa...` until unplugged!)
+2. To type **capital `'A'`**, what exact 2 non-zero bytes go in the 8-byte Key DOWN report?
+   *(Hint: look at Byte 0 + Byte 2!)*
+   > `[0x02, 0, 0x04, 0, 0, 0, 0, 0]` — **100% EXACT BYTE-FOR-BYTE!**
+3. Since `PEAK OS` has `CONFIG_DEVTMPFS=n`, what happens when our `hid_type` program tries to open
+   `/dev/hidg0` if we forget to read `/sys/class/hidg/hidg0/dev` and call `mknodat()` first?
+   > *file not found* — **100% RIGHT!** (`-ENOENT = -2`!)
+
+### (d) Wired Composite `NCM` + `HID` Into `sweetsh.c` + Created `hid_type.c` (`musl`!)
+- Notice why `report_desc` MUST be written with **`write_bytes(path, desc, 63)`** (NOT `m_strlen`!):
+  it contains **`0x00` bytes**, which would silently truncate a C string!
+- `hid_type.c` is our **first real `musl` C program** on `PEAK OS` (`<stdio.h>`, `<fcntl.h>`, `<unistd.h>`)!
+- **LIVE PROOF (`test-boot-v5.img`, `hid_type` = `67,248` B!):** Phone literally typed
+  **`hello from PEAK OS!\n`** straight into Arch `bash` (`bash: hello: command not found`!), proving
+  real USB HID keyboard events over `/dev/hidg0` right alongside live `10.0.0.1` CDC-NCM!
+- Bugs caught: `*mod` output param (`&& *mod == 0x02` -> assign `*mod = 0x02`), `down[1]` ->
+  `down[2]`, and `sleep(20)` -> `usleep(20000)`!
 ---
 
 ## Live Discoveries & Gotchas
