@@ -7,20 +7,20 @@
 > **AI Tutor Brief:** [TUTOR.md](TUTOR.md) (includes `BOARD.md` living whiteboard protocol!)
 > **Phase Work & Whiteboards:** `school/<phase-folder>/` (each phase has its own `BOARD.md`!)
 > **Started:** 2026-12-22
-> **Last Updated:** 2026-12-30
+> **Last Updated:** 2026-12-31
 
 ---
 
 ## Live Resume State (Update at the End of Every Session!)
 
-- **Current Phase:** `Phase 5 — Memory Management & ARM64 39-Bit Virtual Memory Internals` (`0/14` — **Phase 4 `12/14` core DONE Dec 30 PM!**)
-- **Next Action:** **Dec 31 choices:** (a) spin out flagship **`peakos`/`sweetos`** public repo, (b) start **Phase 5, Lab 5.1 (`lazy_mmap.c` + 39-bit paging)**, or (c) optional `Lab 4.7` (`F_FS` mini-`adbd`)!
+- **Current Phase:** `Phase 5 — Memory Management & ARM64 39-Bit Virtual Memory Internals` (`4/14` — `5.B` + Labs 5.1–5.3 DONE Dec 31!)
+- **Next Action:** **Lab 5.4 (`cache_probe.c` — Kryo 470 Silver vs Gold L1/L2/L3/DRAM cache cliffs!)** — 3 predictions waiting in `phase-05-virtual-memory/BOARD.md`! *(Plus `peakos` public repo spin-out anytime!)*
 - **Active Kernel on Phone:** `4.14.357-openela-dvstrg-kns-g7a173ea96171` (prebuilt LineageOS 23.2 / KernelSU Next)
 - **Custom Kernel Built Yet?:** `No` (planned in Phase 10, target **Feb 9–18**)
-- **Pace Status (Target: Mar 31, 2027):** **`AHEAD`!!** (**Full day ahead of schedule!** Phase 4 `12/14` core finished Dec 30 vs Dec 31 target! **4 free holiday days left: Dec 31, Jan 1, Jan 2, Sun Jan 3!**)
-- **Total Logged Hours:** `~29.5 hrs` (Sessions 1–15) / `~200 hrs` target
-- **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (`peakos> bootloader` jumps straight to `fastboot` in ~2s; strictly `fastboot boot` RAM-only!). Remember `sudo nmcli dev set enp0s20f0u* managed no` before `ip addr add 10.0.0.2/24` — and **`-O ^orphan_file`** on every `mkfs.ext4` for `sweetin`'s `4.14` kernel (Phase 16!).
-- **Last Completed Lab:** **Phase 4 COMPLETE (`12/14` core): Lab 4.6 (`F_MASS_STORAGE` + `orphan_file` catch + cache incoherency!) + `4.B` (buses/`PTY`) + `4.C` (`W1C`/`I2C`)!**
+- **Pace Status (Target: Mar 31, 2027):** **`AHEAD`!!** (**Full day ahead!** Already knocked out `5.B` + Labs 5.1–5.3 on Dec 31! **3 free holiday days left: Jan 1, Jan 2, Sun Jan 3!**)
+- **Total Logged Hours:** `~32.5 hrs` (Sessions 1–16) / `~200 hrs` target
+- **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (`peakos> bootloader` -> `fastboot` in ~2s; strictly `fastboot boot` RAM-only!). `aarch64-musl-gcc` is now in `~/.local/bin` (`PATH`!), and `put_exec.py` supports args + live streaming (`timeout=120s`). Remember `-O ^orphan_file` on `mkfs.ext4` for `4.14` (Phase 16!).
+- **Last Completed Lab:** **Labs 5.1 (`lazy_mmap` + OOM autopsy!), 5.2 (`cow_bench`!), and 5.3 (`pagemap_xray` — zero page `0x082ced` + CoW `PFN` split!)**
 
 ---
 
@@ -34,7 +34,7 @@
 | **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1B** (`bitops.h`, C gauntlet) + **Phase 1.5** (ARM64 asm!) + **Phase 2** | ~16 | ~10.5 | `[x]` | **ALL 4 DONE + `minilib` LIVE by Dec 28 PM!** |
 | **Dec 27–28** *(chhuti D3–D4)* | **Phase 3** (Pure-C PID 1 booted on `sweetin`!) | ~10 | ~6.5 | `[x]` | **DONE Dec 29 PM!** (SOS + `devscan` + `procs_lab` + `sysinfo`!) |
 | **Dec 29–31** *(chhuti D5–D7)* | **Phase 4** (USB-C NCM shell, HTTP, `musl`/BusyBox) | ~14 | ~9.0 | `[x]` | **CORE `12/14` DONE Dec 30 PM — FULL DAY AHEAD!** |
-| **Jan 1–3** *(chhuti D8–D10, incl. Sun!)* | **Phase 5** (VM/CoW/`pagemap`/caches/`sweetalloc` — + buffer / Alpine trophy!) | ~12 | — | `[ ]` | Bonus free Sunday before office! |
+| **Jan 1–3** *(chhuti D8–D10, incl. Sun!)* | **Phase 5** (VM/CoW/`pagemap`/caches/`sweetalloc` — + buffer / Alpine trophy!) | ~12 | ~3.0 | `[~]` | **`5.B` + Labs 5.1–5.3 DONE Dec 31 — STILL AHEAD!** |
 | **Jan 4–12** *(office)* | **Phase 6** (Sched, IRQs/GICv3, barriers, futex) | ~14 | — | `[ ]` | |
 | **Jan 13–21** *(office)* | **Phase 7** (VFS, `ext4`, `epoll`, **Alpine Lab 16.3!**) | ~14 | — | `[ ]` | |
 | **Jan 22–31** *(office)* | **Phase 8** (120 Hz OLED DRM, VT100, touch, haptics) | ~16 | — | `[ ]` | |
@@ -62,7 +62,7 @@
 | **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[x]` Done | 11 / 11 |
 | **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[x]` Done | 9 / 10 |
 | **4** | USB-C Gadget Engineering (`configfs`, NCM, FunctionFS, HID, Storage) | `[x]` Done | 12 / 14 |
-| **5** | Memory Management & ARM64 39-Bit Virtual Memory Internals | `[ ]` Not Started | 0 / 14 |
+| **5** | Memory Management & ARM64 39-Bit Virtual Memory Internals | `[~]` In Progress | 4 / 14 |
 | **6** | Scheduling, Interrupts, Concurrency & ARM64 Multicore Architecture | `[ ]` Not Started | 0 / 14 |
 | **7** | Filesystems, Block I/O, UFS Storage & Persistent Rootfs | `[ ]` Not Started | 0 / 13 |
 | **8** | Bare-Metal Display, Graphics, Input & Haptics (No Android, No X11) | `[ ]` Not Started | 0 / 13 |
@@ -229,10 +229,10 @@
 
 ### Phase 5 — Memory Management & ARM64 39-Bit Virtual Memory Internals
 > Folder: `school/phase-05-virtual-memory/` · Whiteboard: `BOARD.md`
-- [ ] **5.B** — Beyond Your Phone: compare 2-/3-/4-/5-level paging (`CR3` vs `TTBR0/1`, PCID/ASID), NUMA, Huge Pages, MGLRU, IOMMU/SMMU
-- [ ] **Lab 5.1** — Watch demand paging page-by-page (`lazy_mmap.c` + OOM failure mode) `[SAFE-RAM]`
-- [ ] **Lab 5.2** — Measure Copy-on-Write (`cow_bench.c`) `[SAFE-RAM]`
-- [ ] **Lab 5.3** — Decode virtual-to-physical mappings via `/proc/self/pagemap` `[SAFE-RAM]`
+- [x] **5.B** — Beyond Your Phone: compare 2-/3-/4-/5-level paging (`CR3` vs `TTBR0/1`, PCID/ASID), NUMA, Huge Pages, MGLRU, IOMMU/SMMU
+- [x] **Lab 5.1** — Watch demand paging page-by-page (`lazy_mmap.c` + OOM failure mode) `[SAFE-RAM]`
+- [x] **Lab 5.2** — Measure Copy-on-Write (`cow_bench.c`) `[SAFE-RAM]`
+- [x] **Lab 5.3** — Decode virtual-to-physical mappings via `/proc/self/pagemap` `[SAFE-RAM]`
 - [ ] **Lab 5.4** — Probe Kryo 470 L1/L2/L3/DRAM cache hierarchy (`cache_probe.c`, Silver vs Gold) `[SAFE-RAM]`
 - [ ] **Lab 5.5** — Write `malloc()` / `free()` allocator from scratch (`sweetalloc.c`) `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweetalloc]`**
 - [ ] **Lab 5.6** — Inspect `/proc/buddyinfo`, `/proc/slabinfo`, `/proc/vmstat`, `zram` compression `[SAFE-RAM]`
@@ -240,7 +240,7 @@
 - [ ] **Lab 5.8** — *(BSP Career Drill)* Live `CMA`, `reserved-memory` & `SMMU`/`IOMMU` (`kgsl` @ `0x05040000`) `[SAFE-RAM]`
 - **Mastery Checkpoints:**
   - [ ] Can translate a 39-bit ARM64 VA into `(PGD, PMD, PTE, offset)` indices by hand
-  - [ ] Proved via `/proc/self/pagemap` that `mmap()` is lazy & `clone()` is Copy-on-Write
+  - [x] Proved via `/proc/self/pagemap` that `mmap()` is lazy & `clone()` is Copy-on-Write
   - [ ] Measured exact L1/L2/L3/DRAM latency cliffs of Silver vs Gold cores
   - [ ] Built working coalescing + slab `malloc()` backed only by `mmap()`
   - [ ] Built `SIGSEGV` handler that faults in a `PROT_NONE` page & resumes
@@ -495,6 +495,10 @@
 ---
 
 ## Session Log (Newest at Top)
+
+### 2026-12-31 — Session 16 (New Year's Eve: Phase 5 `4/14` — `lazy_mmap` OOM + `cow_bench` + `pagemap` Silicon X-Ray!)
+- **What we did:** Crushed **`5.B` + Labs 5.1, 5.2, and 5.3 (`4/14`!)** plus 1 mastery checkpoint on Dec 31! Verified `sweetin` `running.config`: `VA_BITS=39`, `4K_PAGES=y`, `SLUB=y`, `CMA=y`, `ZRAM=y`, **`UNMAP_KERNEL_AT_EL0=n`**, **`THP=n`**. Upgraded `put_exec.py` (live output streaming, `120s` timeout, arg forwarding via `sh`, symlinked in `phase-05/`) and symlinked **`aarch64-musl-gcc`** into `~/.local/bin` (`PATH`!). **Lab 5.1 (`lazy_mmap.c`):** fixed `MAP_ANONYMOUS|MAP_ANONYMOUS` -> `MAP_PRIVATE|MAP_ANONYMOUS`; saw `mmap(512 MiB)` -> `VmSize=512, VmRSS=0`, 1 byte/page across `100 MiB` -> **exact `25,600` minor faults + full `100 MiB` `VmRSS`**, `MADV_DONTNEED` `100->50 MiB`, plain `mmap(200 GiB)` -> `ENOMEM`, **`MAP_NORESERVE` -> `0x4d81837000` (`200.5 GiB`!)**, `--oom` killed at `5,120 MiB` (`rc=137`!) with real `dmesg` autopsy (**`10.50 MiB` `pgtables_bytes`**, `order=0`, `__GFP_ZERO`, `CPU: 6`, `oom_reaper` `0.16s`!). Drafted LinkedIn post! **Lab 5.2 (`cow_bench.c`):** `fork()` **`2.297 ms`** (`43×` faster than `99.02 ms` `memset`!), `READ` `10.34 ms` (`+minflt=1`, `sys_MemAvail` flat `5,064 MiB`!), `WRITE` `131.99 ms` (`+minflt=65,537`, `-255 MiB`!). **Lab 5.3 (`pagemap_xray.c`):** fixed `pread == 0`/`return -1` -> `!= 8`/`return 0`; saw global shared **zero page `PFN=0x082ced` (`Bank1`)**, `.text`/`.data` ~4 GiB apart in DRAM, and live `fork()` CoW split at identical `VA=0x007fb5cbe000` (`PFN=0x10a20c -> 0x1ea382`!).
+- **Next:** **Lab 5.4 (`cache_probe.c` — Kryo 470 Silver vs Gold L1/L2/L3/DRAM cache cliffs!)** -> **Lab 5.5 (`sweetalloc.c`)**!
 
 ### 2026-12-30 — Session 15 (Holiday Day 6 Evening: Phase 4 COMPLETE `12/14`!!)
 - **What we did:** Finished **Lab 4.6 (`F_MASS_STORAGE`) + `4.B` + `4.C`**, wrapping **all core Phase 4 (`12/14`!) a FULL DAY AHEAD!** Commented out `start_hid_watcher()` in `sweetsh.c` and added a 3rd USB composite function: 16 MiB sparse `/tmp/disk.img` (`SYS_ftruncate = 46`) -> `mass_storage.usb0/lun.0/file` (`removable=1`). Verified **`sda 16M usb File-Stor Gadget`** on Arch, formatted `ext4`, and caught a **HUGE `4.14` vs modern `e2fsprogs` trap:** Arch enabled **`orphan_file` (`0x10000`, Linux `5.15+`)** -> fixed with `tune2fs -O ^orphan_file` (Phase 16 lifesaver!). Proved **RAM page-cache incoherency live** (`second.txt` written + `sync`ed on Arch stayed invisible to `PEAK OS`'s mounted `/tmp/mnt` — why Android replaced UMS with MTP!). Mapped live `sweetin` `I2C` buses (`i2c-0..3`: empty `0-0028 nq-nci`, `2-0028 wl2866d`, `1-0038 fts_K6`, `1-005d gt9896`, `2-005a aw8624_haptic`, `3-0034`/`3-0035 aw882xx_smartpa`) and nailed `4.B`/`4.C` (`W1C` RMW trap, `SPI` vs `I2C` vs `UART`, `PTY`/`termios`, DT as probe hint). Opened starter `school/phase-05-virtual-memory/BOARD.md` + appended 5 Anki cards (`98` total!).
