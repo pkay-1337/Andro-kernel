@@ -1981,6 +1981,13 @@ Every event is a simple **24-byte struct** on 64-bit Linux (`struct input_event 
   - **Frame capture (bonus on Arch laptop):** Check `iw list` for `monitor` mode; dissect a real `Beacon` frame's Information Elements (`SSID`, supported rates, RSN/WPA2)!
   - *(Advanced tie-in with Phase 16)*: Research what daemons & firmware files are needed to bring up **`wlan0` inside Alpine / postmarketOS** on `sweetin` (`qca_cld3` vs mainline `ath10k`!).
 
+#### Lab 9.8 — Virtual Networking Playground (`veth`, `bridge`, `dummy`, `TUN`, `WireGuard` & Multi-IF Wi-Fi) `[SAFE-RAM]`
+*(All verified `=y` in `sweetin`'s prebuilt `4.14` `running.config` — zero custom kernel needed!)*
+- **`veth` + `bridge` (`br0`) mini-LAN:** Wire 2–3 isolated network namespaces (`netns`) into `br0` using `veth` pairs (`10.99.0.2`, `.3`, `.4`), optionally bridge `usb0` in so your Arch laptop can `ping` straight into the phone's virtual LAN, and sniff packets crossing `br0` with Lab 9.2 `sweetdump`! *(Feeds straight into Phase 13 `sweetbox`!)*
+- **`dummy0` unbreakable local IP:** Assign `192.0.2.1/32` to `dummy0` (routing/service tests that stay UP even when USB & Wi-Fi drop).
+- **`/dev/net/tun` mini ICMP responder (`tun_ping.c`):** Open `CONFIG_TUN=y` `/dev/net/tun`, read raw IPv4 packets in pure C, swap src/dst, flip `ICMP` echo request (`type=8`) -> reply (`type=0`), recompute checksum, and `write()` back — **`ping 10.8.0.2` answered byte-by-byte by your own C code!** *(Teaser for Appendix G.4 full TCP/IP stack!)*
+- **Bonus `WireGuard` + multi-IF Wi-Fi (`qca_cld3`):** Test encrypted phone <-> laptop `wg0` tunnel (`CONFIG_WIREGUARD=y`, preview of Lab 16.7 pocket server!) and inspect `iw list` supported virtual Wi-Fi interface combinations (`STA` + `AP` / `P2P` sharing one physical radio!).
+
 ### 9.3 Mastery Checkpoints
 - [ ] You routed real internet traffic from Arch through USB-C NAT into SweetOS.
 - [ ] Your raw `AF_PACKET` sniffer decoded a TCP 3-way handshake without `libpcap`.

@@ -66,7 +66,7 @@
 | **6** | Scheduling, Interrupts, Concurrency & ARM64 Multicore Architecture | `[ ]` Not Started | 0 / 14 |
 | **7** | Filesystems, Block I/O, UFS Storage & Persistent Rootfs | `[ ]` Not Started | 0 / 13 |
 | **8** | Bare-Metal Display, Graphics, Input & Haptics (No Android, No X11) | `[ ]` Not Started | 0 / 13 |
-| **9** | Linux Networking Stack, Raw Sockets, Netlink & Qualcomm Radio | `[ ]` Not Started | 0 / 12 |
+| **9** | Linux Networking Stack, Raw Sockets, Netlink & Qualcomm Radio | `[ ]` Not Started | 0 / 13 |
 | **10** | Building Your Own `sweet` Linux Kernel (`4.14.x`) From Source | `[ ]` Not Started | 0 / 13 |
 | **11** | Writing Real Linux Kernel Modules & Hardware Drivers | `[ ]` Not Started | 0 / 14 |
 | **12** | Tracing, Profiling, Kernel Debugging & Raw eBPF on `4.14` | `[ ]` Not Started | 0 / 13 |
@@ -307,6 +307,7 @@
 - [ ] **Lab 9.5** — Measure TCP throughput & congestion over USB-C (`ncm_iperf.c`) `[SAFE-RAM]`
 - [ ] **Lab 9.6** — Explore Qualcomm heterogeneous IPC (`Remoteproc`, `RPMSG`, `Glink`, `SMEM`, `QMI`/`QRTR`) `[CAUTION]`
 - [ ] **Lab 9.7** — WLAN / Wi-Fi deep dive (`802.11`, `cfg80211`/`mac80211`, pure-C `nl80211` `my_iw.c`, `qca_cld3` vs `ath10k`, Alpine Wi-Fi) `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweetwifi-cfg80211]`**
+- [ ] **Lab 9.8** — Virtual networking playground (`veth`+`bridge` mini-LAN, `dummy0`, `/dev/net/tun` C ICMP responder, `WireGuard` & multi-IF Wi-Fi) `[SAFE-RAM]`
 - **Mastery Checkpoints:**
   - [ ] Routed real internet from Arch through USB-C NAT into SweetOS
   - [ ] Raw `AF_PACKET` sniffer decoded TCP 3-way handshake without `libpcap`
