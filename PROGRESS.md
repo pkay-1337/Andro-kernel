@@ -7,20 +7,20 @@
 > **AI Tutor Brief:** [TUTOR.md](TUTOR.md) (includes `BOARD.md` living whiteboard protocol!)
 > **Phase Work & Whiteboards:** `school/<phase-folder>/` (each phase has its own `BOARD.md`!)
 > **Started:** 2026-12-22
-> **Last Updated:** 2026-12-31
+> **Last Updated:** 2027-01-01
 
 ---
 
 ## Live Resume State (Update at the End of Every Session!)
 
-- **Current Phase:** `Phase 5 — Memory Management & ARM64 39-Bit Virtual Memory Internals` (`4/14` — `5.B` + Labs 5.1–5.3 DONE Dec 31!)
-- **Next Action:** **Lab 5.4 (`cache_probe.c` — Kryo 470 Silver vs Gold L1/L2/L3/DRAM cache cliffs!)** — 3 predictions waiting in `phase-05-virtual-memory/BOARD.md`! *(Plus `peakos` public repo spin-out anytime!)*
+- **Current Phase:** `Phase 5 — Memory Management & ARM64 39-Bit Virtual Memory Internals` (`5/14` — `5.B` + Labs 5.1–5.4 DONE Jan 1!)
+- **Next Action:** **Lab 5.5 (`sweetalloc.c` — `malloc()`/`free()` from `mmap()`, unlocks `[sweetalloc repo]`!)** — 3 predictions waiting in `phase-05-virtual-memory/BOARD.md`! *(Then Labs 5.6–5.8 -> wrap Phase 5!)*
 - **Active Kernel on Phone:** `4.14.357-openela-dvstrg-kns-g7a173ea96171` (prebuilt LineageOS 23.2 / KernelSU Next)
 - **Custom Kernel Built Yet?:** `No` (planned in Phase 10, target **Feb 9–18**)
-- **Pace Status (Target: Mar 31, 2027):** **`AHEAD`!!** (**Full day ahead!** Already knocked out `5.B` + Labs 5.1–5.3 on Dec 31! **3 free holiday days left: Jan 1, Jan 2, Sun Jan 3!**)
-- **Total Logged Hours:** `~32.5 hrs` (Sessions 1–16) / `~200 hrs` target
-- **Open Questions / Blockers:** **Physical Volume Up/Down keys are broken** (`peakos> bootloader` -> `fastboot` in ~2s; strictly `fastboot boot` RAM-only!). `aarch64-musl-gcc` is now in `~/.local/bin` (`PATH`!), and `put_exec.py` supports args + live streaming (`timeout=120s`). Remember `-O ^orphan_file` on `mkfs.ext4` for `4.14` (Phase 16!).
-- **Last Completed Lab:** **Labs 5.1 (`lazy_mmap` + OOM autopsy!), 5.2 (`cow_bench`!), and 5.3 (`pagemap_xray` — zero page `0x082ced` + CoW `PFN` split!)**
+- **Pace Status (Target: Mar 31, 2027):** **`AHEAD`!!** (**Still ahead of schedule!** Measured real Kryo 470 silicon cache hierarchy on Jan 1! **2 free holiday days left: Sat Jan 2 & Sun Jan 3!**)
+- **Total Logged Hours:** `~34.0 hrs` (Sessions 1–17) / `~200 hrs` target
+- **Open Questions / Blockers:** **Replacement Vol+ / Vol- keys ordered (arriving Jan 2!)** — keep strict RAM-only `fastboot boot` rule until both buttons are installed & tested! Note: `PEAK OS` drains battery idle (no suspend-to-RAM / `cont-splash` ON / `DWC3` active).
+- **Last Completed Lab:** **Lab 5.4 (`cache_probe.c` — Silver `32K`/`128K` vs Gold `64K`/`256K`, shared `1 MiB` L3, `163–166 ns` DRAM, `64 B` cache line!)**
 
 ---
 
@@ -34,7 +34,7 @@
 | **Dec 25–26** *(chhuti D1–D2)* | Phase 1 finish + **Phase 1B** (`bitops.h`, C gauntlet) + **Phase 1.5** (ARM64 asm!) + **Phase 2** | ~16 | ~10.5 | `[x]` | **ALL 4 DONE + `minilib` LIVE by Dec 28 PM!** |
 | **Dec 27–28** *(chhuti D3–D4)* | **Phase 3** (Pure-C PID 1 booted on `sweetin`!) | ~10 | ~6.5 | `[x]` | **DONE Dec 29 PM!** (SOS + `devscan` + `procs_lab` + `sysinfo`!) |
 | **Dec 29–31** *(chhuti D5–D7)* | **Phase 4** (USB-C NCM shell, HTTP, `musl`/BusyBox) | ~14 | ~9.0 | `[x]` | **CORE `12/14` DONE Dec 30 PM — FULL DAY AHEAD!** |
-| **Jan 1–3** *(chhuti D8–D10, incl. Sun!)* | **Phase 5** (VM/CoW/`pagemap`/caches/`sweetalloc` — + buffer / Alpine trophy!) | ~12 | ~3.0 | `[~]` | **`5.B` + Labs 5.1–5.3 DONE Dec 31 — STILL AHEAD!** |
+| **Jan 1–3** *(chhuti D8–D10, incl. Sun!)* | **Phase 5** (VM/CoW/`pagemap`/caches/`sweetalloc` — + buffer / Alpine trophy!) | ~12 | ~4.5 | `[~]` | **`5.B` + Labs 5.1–5.4 DONE Jan 1 — STILL AHEAD!** |
 | **Jan 4–12** *(office)* | **Phase 6** (Sched, IRQs/GICv3, barriers, futex) | ~14 | — | `[ ]` | |
 | **Jan 13–21** *(office)* | **Phase 7** (VFS, `ext4`, `epoll`, **Alpine Lab 16.3!**) | ~14 | — | `[ ]` | |
 | **Jan 22–31** *(office)* | **Phase 8** (120 Hz OLED DRM, VT100, touch, haptics) | ~16 | — | `[ ]` | |
@@ -62,7 +62,7 @@
 | **2** | Boot Chain Forensics, `boot.img` v2, Device Trees & `ramoops` | `[x]` Done | 11 / 11 |
 | **3** | Building Your First Custom OS: Pure-C PID 1 & `initramfs` | `[x]` Done | 9 / 10 |
 | **4** | USB-C Gadget Engineering (`configfs`, NCM, FunctionFS, HID, Storage) | `[x]` Done | 12 / 14 |
-| **5** | Memory Management & ARM64 39-Bit Virtual Memory Internals | `[~]` In Progress | 4 / 14 |
+| **5** | Memory Management & ARM64 39-Bit Virtual Memory Internals | `[~]` In Progress | 5 / 14 |
 | **6** | Scheduling, Interrupts, Concurrency & ARM64 Multicore Architecture | `[ ]` Not Started | 0 / 14 |
 | **7** | Filesystems, Block I/O, UFS Storage & Persistent Rootfs | `[ ]` Not Started | 0 / 13 |
 | **8** | Bare-Metal Display, Graphics, Input & Haptics (No Android, No X11) | `[ ]` Not Started | 0 / 13 |
@@ -233,7 +233,7 @@
 - [x] **Lab 5.1** — Watch demand paging page-by-page (`lazy_mmap.c` + OOM failure mode) `[SAFE-RAM]`
 - [x] **Lab 5.2** — Measure Copy-on-Write (`cow_bench.c`) `[SAFE-RAM]`
 - [x] **Lab 5.3** — Decode virtual-to-physical mappings via `/proc/self/pagemap` `[SAFE-RAM]`
-- [ ] **Lab 5.4** — Probe Kryo 470 L1/L2/L3/DRAM cache hierarchy (`cache_probe.c`, Silver vs Gold) `[SAFE-RAM]`
+- [x] **Lab 5.4** — Probe Kryo 470 L1/L2/L3/DRAM cache hierarchy (`cache_probe.c`, Silver vs Gold) `[SAFE-RAM]`
 - [ ] **Lab 5.5** — Write `malloc()` / `free()` allocator from scratch (`sweetalloc.c`) `[SAFE-RAM]` **`[PORTFOLIO-REPO: sweetalloc]`**
 - [ ] **Lab 5.6** — Inspect `/proc/buddyinfo`, `/proc/slabinfo`, `/proc/vmstat`, `zram` compression `[SAFE-RAM]`
 - [ ] **Lab 5.7** — `mprotect` guard pages & userspace `SIGSEGV` demand pager `[SAFE-RAM]`
@@ -241,7 +241,7 @@
 - **Mastery Checkpoints:**
   - [ ] Can translate a 39-bit ARM64 VA into `(PGD, PMD, PTE, offset)` indices by hand
   - [x] Proved via `/proc/self/pagemap` that `mmap()` is lazy & `clone()` is Copy-on-Write
-  - [ ] Measured exact L1/L2/L3/DRAM latency cliffs of Silver vs Gold cores
+  - [x] Measured exact L1/L2/L3/DRAM latency cliffs of Silver vs Gold cores
   - [ ] Built working coalescing + slab `malloc()` backed only by `mmap()`
   - [ ] Built `SIGSEGV` handler that faults in a `PROT_NONE` page & resumes
 
@@ -469,12 +469,12 @@
 
 | Metric | Measured Value | Core / Mode | Lab | Notes |
 |---|---|---|---|---|
-| `cntfrq_el0` timer freq | — MHz | — | 5.4 | |
-| L1d latency | — ns | Silver / Gold | 5.4 | |
-| L2 latency | — ns | Silver / Gold | 5.4 | |
-| L3 latency | — ns | Silver / Gold | 5.4 | |
-| DRAM latency | — ns | Silver / Gold | 5.4 | |
-| Cache line size | — B | — | 5.4 | |
+| `cntfrq_el0` timer freq | `19.20` MHz | `52.1 ns/tick` | 5.4 | Confirmed on `sweetin` `PEAK OS`! |
+| L1d latency | `1.67` / `1.74` ns | Silver `32K` / Gold `64K` | 5.4 | ~3 cyc @ 1.8 GHz / ~4 cyc @ 2.3 GHz! |
+| L2 latency | `3.2–6.0` / `5.05` ns | Silver `128K` / Gold `256K` | 5.4 | Gold L2 is 2x bigger & lower latency! |
+| L3 latency | `15.6–17.1` / `14.8–17.1` ns | Shared `1 MiB` | 5.4 | Cliff at `1.5 MiB` (`52.5`/`38.7 ns`)! |
+| DRAM latency | `162.9` / `166.1` ns | `64 MiB` (`97.5×`/`95.4×` L1d!) | 5.4 | Converges identically on both cores! |
+| Cache line size | `64` B | Silver / Gold stride sweep | 5.4 | Sharp knee at `64 B` (`10.0`/`5.2 ns`)! |
 | Raw `getpid()` syscall | — ns | Silver / Gold | 6.7 | |
 | `proot` `getpid()` syscall | — ns | — | 16.1 | |
 | Same-core `pipe2` ping-pong | — us | — | 6.7 | |
@@ -496,6 +496,10 @@
 ---
 
 ## Session Log (Newest at Top)
+
+### 2027-01-01 — Session 17 (New Year's Day: Lab 5.4 Kryo 470 Cache Cliffs Measured + Dual-Boot/Networking Deep Q&A!)
+- **What we did:** Finished **Lab 5.4 (`cache_probe.c`)** (`Phase 5: 5/14` + mastery checkpoint #3!). Even though `/sys/.../cache/index*/size` was blank on `4.14`, measured the full Snapdragon 732G cache hierarchy straight off silicon (`cntfrq_el0 = 19.20 MHz`, `52.1 ns/tick`): **Silver (`cpu0`)** L1d=`32 KiB` (`1.67 ns`), L2=`128 KiB`, shared L3=`1 MiB` (`17.05 ns`), DRAM=`162.87 ns` (`97.5×` L1d!); **Gold (`cpu7`)** L1d=`64 KiB` (`1.74 ns`), L2=`256 KiB` (`5.05 ns`), shared L3=`1 MiB`, DRAM=`166.07 ns` (`95.4×` L1d!); **cache line=`64 B`** (stride knee `5.18->10.01 ns` / `2.74->5.15 ns`, flattening at `128–256 B`). Also nailed concrete literal teaching of `perm[]` cycle, cache-line alignment (`addr & ~0x3FULL`), and stride fetch counting! Earlier Q&A verified `running.config` virtual networking (`NET_NS`, `VETH`, `BRIDGE`, `TUN`, `WIREGUARD`, `NETEM`, `BONDING`, `IP_MULTIPLE_TABLES` all `=y`; added **Lab 9.8** in `71d5525`), `KEXEC=n`, dual-boot `boot`/`recovery` (`128 MiB`) + `switch_root` vs `GPT` split, `PEAK OS` idle power drain, and **Vol+/Vol- replacement keys ordered (arriving Jan 2!)**. Opened **Lab 5.5 (`sweetalloc.c`)** + appended 4 Anki cards (`107` total!).
+- **Next:** **Lab 5.5 (`sweetalloc.c` -> `[sweetalloc repo]`)** + Labs 5.6–5.8 -> wrap Phase 5!
 
 ### 2026-12-31 — Session 16 (New Year's Eve: Phase 5 `4/14` — `lazy_mmap` OOM + `cow_bench` + `pagemap` Silicon X-Ray!)
 - **What we did:** Crushed **`5.B` + Labs 5.1, 5.2, and 5.3 (`4/14`!)** plus 1 mastery checkpoint on Dec 31! Verified `sweetin` `running.config`: `VA_BITS=39`, `4K_PAGES=y`, `SLUB=y`, `CMA=y`, `ZRAM=y`, **`UNMAP_KERNEL_AT_EL0=n`**, **`THP=n`**. Upgraded `put_exec.py` (live output streaming, `120s` timeout, arg forwarding via `sh`, symlinked in `phase-05/`) and symlinked **`aarch64-musl-gcc`** into `~/.local/bin` (`PATH`!). **Lab 5.1 (`lazy_mmap.c`):** fixed `MAP_ANONYMOUS|MAP_ANONYMOUS` -> `MAP_PRIVATE|MAP_ANONYMOUS`; saw `mmap(512 MiB)` -> `VmSize=512, VmRSS=0`, 1 byte/page across `100 MiB` -> **exact `25,600` minor faults + full `100 MiB` `VmRSS`**, `MADV_DONTNEED` `100->50 MiB`, plain `mmap(200 GiB)` -> `ENOMEM`, **`MAP_NORESERVE` -> `0x4d81837000` (`200.5 GiB`!)**, `--oom` killed at `5,120 MiB` (`rc=137`!) with real `dmesg` autopsy (**`10.50 MiB` `pgtables_bytes`**, `order=0`, `__GFP_ZERO`, `CPU: 6`, `oom_reaper` `0.16s`!). Drafted LinkedIn post! **Lab 5.2 (`cow_bench.c`):** `fork()` **`2.297 ms`** (`43×` faster than `99.02 ms` `memset`!), `READ` `10.34 ms` (`+minflt=1`, `sys_MemAvail` flat `5,064 MiB`!), `WRITE` `131.99 ms` (`+minflt=65,537`, `-255 MiB`!). **Lab 5.3 (`pagemap_xray.c`):** fixed `pread == 0`/`return -1` -> `!= 8`/`return 0`; saw global shared **zero page `PFN=0x082ced` (`Bank1`)**, `.text`/`.data` ~4 GiB apart in DRAM, and live `fork()` CoW split at identical `VA=0x007fb5cbe000` (`PFN=0x10a20c -> 0x1ea382`!).

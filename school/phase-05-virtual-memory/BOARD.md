@@ -1,8 +1,8 @@
 # Phase 5 — Memory Management & ARM64 39-Bit Virtual Memory Internals (BOARD)
 
-> **Status:** In Progress (`4/14` — `5.B` + Labs 5.1–5.3 DONE Dec 31!) ·
-> **Current Lab:** **Lab 5.4 (`cache_probe.c` — Kryo 470 L1/L2/L3/DRAM Cliffs!)** ·
-> **Updated:** 2026-12-31
+> **Status:** In Progress (`5/14` — `5.B` + Labs 5.1–5.4 DONE Jan 1!) ·
+> **Current Lab:** **Lab 5.5 (`sweetalloc.c` — Build `malloc()`/`free()` From Scratch!)** ·
+> **Updated:** 2027-01-01
 > **CRITICAL SAFETY:** Broken physical Volume Up/Down keys -> **STRICTLY `fastboot boot` (RAM-only)!**
 > **NEVER** run `fastboot flash boot` or `fastboot flash recovery`!
 
@@ -418,14 +418,89 @@ And **`sched_setaffinity()`** pins us strictly to `cpu0` (Silver) vs `cpu7` (Gol
 *(Bonus test inside the same binary: sweep **stride** `8, 16, 32, 64, 128, 256` bytes over a big
 array sequentially — watch the latency jump right when stride hits the **cache-line size**!)*
 
-### (c) Prediction Box `[PENDING]` *(Reply with your guesses before coding!)*
+### (c) Prediction Box `[VERIFIED — Lab 5.4 DONE! Real Silicon Cliffs!]`
 1. On **Gold (`cpu7`)** vs **Silver (`cpu0`)**, which core will have **lower latency in L1/L2** —
    and do you expect **DRAM latency** (far outside L3, e.g. `64 MiB`) to be nearly the **same** or
    vastly different between Silver and Gold?
-   > *(your prediction)*
+   > *GOld should have lower latency. DRAM latency should be same outside of cache i guess.*
+   > **LIVE PROOF (`cntfrq_el0 = 19.20 MHz`, `52.1 ns/tick`!):**
+   > - **L1d:** `cpu0` = **`32 KiB` (`1.67 ns` ~3 cyc @ 1.8 GHz!)**, `cpu7` = **`64 KiB` (`1.74 ns`
+   >   ~4 cyc @ 2.3 GHz!)** — Gold's L1d is **2x bigger** (A76's 4-cycle L1d makes it 0.07 ns
+   >   higher than A55's 3-cycle L1d!).
+   > - **Private L2:** `cpu0` = **`128 KiB`** (`6.01 -> 10.74 ns` jump!), `cpu7` = **`256 KiB`**
+   >   (`5.04 -> 6.34 -> 12.62 ns` jump!) — Gold L2 is **2x bigger AND lower latency!**
+   > - **Shared L3:** **BOTH hit `17.05 ns` at `1 MiB`**, then cliff straight up at `1.5 MiB`
+   >   (`52.52 ns` / `38.74 ns`) -> **`L3 = 1 MiB` shared across cores!**
+   > - **DRAM (`8–64 MiB`):** **IDENTICAL** (`cpu0`: `145–162.87 ns`, `cpu7`: `147–166.07 ns`) —
+   >   **100% RIGHT!**
 2. When we sweep a **sequential** array loop with byte strides `8, 16, 32, 64, 128, 256`, at which
    stride will every single load start missing the cache line (biggest jump in ns/load)?
-   > *(your prediction)*
+   > *when we hit a chche size limit... at 10s of kbs, 100s of kbs and a few mb mark.*
+   > **LIVE PROOF (the awesome 2-concept split!):**
+   > - **Capacity cliffs** = pointer-chase sizes (`32K`/`64K`, `128K`/`256K`, `1M`).
+   > - **Cache-line size** = stride knee at **`64 B`!!** `cpu0`: `1..8 B` flat (`1.7–2.1 ns`) ->
+   >   `16 B` (`2.64`) -> `32 B` (`5.18`) -> **`64 B` (`10.01 ns`!)** -> flattens at `128–256 B`
+   >   (`11.0–11.8 ns`). `cpu7`: `1..8 B` flat (`1.03–1.07 ns`) -> `32 B` (`2.74`) -> **`64 B`
+   >   (`5.15 ns`!)**. Once stride hits `64 B`, 100% of loads miss the line!
 3. Roughly how many **times slower** will **DRAM (`64 MiB`)** pointer chasing be compared to **L1d
    (`8 KiB`)**? (`2x`, `10x`, or `30x–100x`?)
+   > *30X or more*
+   > **LIVE PROOF — 100% BULLSEYE!** `cpu0`: `162.87 / 1.67` = **`97.5x`**, `cpu7`: `166.07 / 1.74`
+   > = **`95.4x`!!** *(Bonus: `/sys/.../cache/index*/size` was blank on `4.14` — so we measured
+   > every single number pure from physics!)*
+
+---
+
+## Current Experiment — Lab 5.5 (`sweetalloc.c` — Build `malloc()` / `free()` From Scratch!) `[SAFE-RAM]`
+
+### (a) Real-World Problem & Context FIRST — What Happens When You Call `malloc(37)`?
+You already proved in Lab 5.1 that Linux's **`mmap()`** ONLY hands out whole **`4,096-byte`** pages!
+Wait: if your C program calls `malloc(16)` ten thousand times, asking the kernel for `10,000`
+separate `4 KiB` pages would burn **`40 MiB`** just to store **`160 KiB`** — AND cost `10,000`
+slow `svc #0` traps!
+
+That's why **every C library (`musl`, `glibc`, `jemalloc`, `scudo`)** — AND the **Linux kernel's
+`SLUB` allocator** (`kmalloc`!) — sits *between* your code and `mmap()`/buddy pages:
+- Ask the kernel for **big chunks** (e.g. `1 MiB` arena via `mmap()` — zero `libc` malloc!).
+- **Slice, track, reuse, split, and merge (`coalesce`)** tiny allocations purely in **user space**
+  (`EL0`, zero syscalls!).
+
+### (b) Plain Step-by-Step Walkthrough — The 4 Stages of `sweetalloc.c`!
+1. **Stage 1 — Bump allocator:** just keep `offset += align16(size)`. Blazing fast (`O(1)`!),
+   **fatal flaw:** `free()` does nothing!
+2. **Stage 2 — Intrusive free-list (with splitting & coalescing!):**
+   Every chunk hides a tiny **metadata header right *before* the pointer we return to the caller!**
+   ```text
+     [ struct block_hdr (size, free, next, magic) ][ ... user bytes ... ][ redzone? ]
+                                                     ^
+                                                     +-- pointer returned by sweet_malloc()!
+   ```
+   - `sweet_free(ptr)` steps **backward** (`hdr = (struct block_hdr *)ptr - 1` — exact same
+     pointer-math trick as `container_of`!).
+   - **Splitting:** carving `32 B` out of a `4,096 B` free block leaves a `4,032 B` free remainder!
+   - **Coalescing:** when freeing, if the **neighboring** block is also free, **merge them** so
+     many small frees don't shatter the arena into useless crumbs (**external fragmentation**)!
+3. **Stage 3 — Size-class slab bins + large `mmap` bypass:**
+   Tiny hot sizes (`16, 32, 64, 128, 256, 512, 1024, 4096`) get dedicated fast fixed-size free-lists
+   (mini **SLUB/jemalloc**!), while huge requests (`> 32 KiB`) go straight to `mmap()`/`munmap()`
+   (so `free()` immediately returns big buffers to the OS!).
+4. **Stage 4 — Safety guardrails:**
+   - **Magic canary / redzone** (`0xDEADBEEF`) right after user bytes -> catches **heap buffer
+     overflows**!
+   - **Double-free detector:** freeing an already-free block screams loudly instead of silently
+     corrupting the free-list!
+   - **Poison bytes** on free (`0xFE`) -> catches **use-after-free** bugs immediately!
+   *(Also: spin out **`sweetalloc`** as its own clean public GitHub repo once finished!)*
+
+### (c) Prediction Box `[PENDING]` *(Reply with your guesses before coding!)*
+1. Suppose we `malloc(100)` twice (`a` and `b`), then `free(a)` and `free(b)`, then call
+   **`malloc(180)`**. **Without** coalescing, does `malloc(180)` reuse that `200 B` space or ask
+   for brand-new memory?
+   > *(your prediction)*
+2. In `sweet_malloc(100)`, why MUST the returned pointer stay **16-byte aligned** on ARM64 (even if
+   the user asks for `malloc(1)` or `malloc(13)`)?
+   > *(your prediction)*
+3. If a program calls `free(p)` **twice in a row** on a naive free-list allocator with NO
+   double-free check, what breaks inside the free-list — and what happens on the next two
+   `malloc()` calls?
    > *(your prediction)*
